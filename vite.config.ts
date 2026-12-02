@@ -150,4 +150,7 @@ export default defineConfig({
     apply: "serve",
   },
   plugins: lazyPlugins(() => [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()]),
+  resolve: {
+    tsconfigPaths: true,
+  },
 });
