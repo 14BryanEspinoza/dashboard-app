@@ -1,0 +1,7 @@
+name: pr-probe
+on: pull_request
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
