@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Local task tracking
+odd/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
