@@ -10,7 +10,12 @@
 
     /* Path aliases */
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@models": ["./src/models/index.ts"],
+      "@models/*": ["./src/models/*"],
+      "@reducers/*": ["./src/reducers/*"],
+      "@utils": ["./src/utils/index.ts"],
+      "@utils/*": ["./src/utils/*"]
     },
 
     /* Bundler mode */
