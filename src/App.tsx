@@ -1,8 +1,9 @@
+import { InventorySection } from "@components";
+
 function App() {
   return (
-    <main>
-      <h1>DashboardApp</h1>
-      <p>La fase 0 está completa y el dashboard está en construcción.</p>
+    <main className="mx-auto min-h-dvh w-full max-w-5xl p-4 md:p-8">
+      <InventorySection />
     </main>
   );
 }

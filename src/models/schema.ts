@@ -86,6 +86,26 @@ export const productFormSchema = z.object({
     ),
 }) satisfies z.ZodType<NewProductInput, unknown>;
 
+export const productEditFormSchema = z.object({
+  name: z
+    .string({ error: "El nombre es obligatorio" })
+    .trim()
+    .min(1, { error: "El nombre es obligatorio" }),
+  category: z
+    .string({ error: "La categoría es obligatoria" })
+    .trim()
+    .min(1, { error: "La categoría es obligatoria" }),
+  price: z
+    .string({ error: "El precio es obligatorio" })
+    .trim()
+    .min(1, { error: "El precio es obligatorio" })
+    .pipe(
+      z.coerce
+        .number<string>({ error: "El precio debe ser un número válido" })
+        .min(0, { error: "El precio no puede ser negativo" }),
+    ),
+}) satisfies z.ZodType<Pick<Product, "name" | "category" | "price">, unknown>;
+
 export const orderFormSchema = z.object({
   client: z
     .string({ error: "El cliente es obligatorio" })
