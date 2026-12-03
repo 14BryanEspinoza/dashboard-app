@@ -1,3 +1,4 @@
+export * from "./findProductByName";
 export * from "./formatCurrency";
 export * from "./formatDate";
 export * from "./search";

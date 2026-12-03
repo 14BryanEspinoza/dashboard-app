@@ -1,12 +1,26 @@
 import type { InventoryState, Order, OrderId, Product, ProductId } from "@models";
 import { normalizeText } from "@utils/search";
 
+export type ProductUpdateInput = Pick<Product, "name" | "category" | "price">;
+
 export type InventoryAction =
   | { type: "product/add"; product: Product }
+  | { type: "product/restock"; productId: ProductId; quantity: number }
+  | { type: "product/update"; productId: ProductId; input: ProductUpdateInput }
   | { type: "product/remove"; productId: ProductId }
   | { type: "order/add"; order: Order }
   | { type: "order/remove"; orderId: OrderId }
   | { type: "inventory/replace"; state: InventoryState };
+
+const hasName = (products: Product[], name: string, ignoredId?: ProductId): boolean => {
+  const normalizedName = normalizeText(name);
+
+  if (normalizedName === "") return false;
+
+  return products.some(
+    (product) => product.id !== ignoredId && normalizeText(product.name) === normalizedName,
+  );
+};
 
 export const inventoryReducer = (
   state: InventoryState,
@@ -14,26 +28,47 @@ export const inventoryReducer = (
 ): InventoryState => {
   switch (action.type) {
     case "product/add": {
-      const normalizedName = normalizeText(action.product.name);
-      const existing = state.products.find(
-        (product) => normalizeText(product.name) === normalizedName,
-      );
+      if (hasName(state.products, action.product.name)) return state;
 
-      if (!existing) {
-        return { ...state, products: [...state.products, action.product] };
-      }
+      return { ...state, products: [...state.products, action.product] };
+    }
+
+    case "product/restock": {
+      if (!Number.isInteger(action.quantity) || action.quantity <= 0) return state;
+
+      const product = state.products.find((candidate) => candidate.id === action.productId);
+
+      if (!product) return state;
 
       return {
         ...state,
-        products: state.products.map((product) =>
-          product.id === existing.id
+        products: state.products.map((candidate) =>
+          candidate.id === product.id
+            ? { ...candidate, stock: candidate.stock + action.quantity }
+            : candidate,
+        ),
+      };
+    }
+
+    case "product/update": {
+      const product = state.products.find((candidate) => candidate.id === action.productId);
+
+      if (!product) return state;
+      if (normalizeText(action.input.name) === "") return state;
+      if (hasName(state.products, action.input.name, product.id)) return state;
+      if (!Number.isFinite(action.input.price) || action.input.price < 0) return state;
+
+      return {
+        ...state,
+        products: state.products.map((candidate) =>
+          candidate.id === product.id
             ? {
-                ...product,
-                category: action.product.category,
-                stock: product.stock + action.product.stock,
-                price: action.product.price,
+                ...candidate,
+                name: action.input.name,
+                category: action.input.category,
+                price: action.input.price,
               }
-            : product,
+            : candidate,
         ),
       };
     }
