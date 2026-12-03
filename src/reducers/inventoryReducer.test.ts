@@ -51,7 +51,7 @@ describe("inventoryReducer", () => {
       expect(next.orders).toBe(state.orders);
     });
 
-    it("upserts by case- and diacritic-insensitive name", () => {
+    it("refuses a duplicate name instead of merging", () => {
       const state = makeState();
       const product = makeProduct({
         id: "new-id",
@@ -63,16 +63,121 @@ describe("inventoryReducer", () => {
 
       const next = inventoryReducer(state, { type: "product/add", product });
 
+      expect(next).toBe(state);
       expect(next.products).toHaveLength(2);
+      expect(next.products[0]).toBe(state.products[0]);
+      expect(next.products[0]).toMatchObject({ category: "Bebidas", stock: 10, price: 50 });
+    });
+  });
+
+  describe("product/restock", () => {
+    it("adds stock and touches nothing else", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/restock",
+        productId: "p1",
+        quantity: 5,
+      });
+
+      expect(next).not.toBe(state);
       expect(next.products[0]).not.toBe(state.products[0]);
       expect(next.products[0]).toMatchObject({
         id: "p1",
         name: "Café",
-        category: "Granos",
+        category: "Bebidas",
         stock: 15,
-        price: 99,
+        price: 50,
       });
       expect(next.products[1]).toBe(state.products[1]);
+      expect(next.orders).toBe(state.orders);
+      expect(state.products[0].stock).toBe(10);
+    });
+
+    it("returns the same state for a missing product", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/restock",
+        productId: "missing",
+        quantity: 5,
+      });
+
+      expect(next).toBe(state);
+    });
+
+    it("returns the same state for a non-positive or fractional quantity", () => {
+      const state = makeState();
+
+      expect(
+        inventoryReducer(state, { type: "product/restock", productId: "p1", quantity: 0 }),
+      ).toBe(state);
+      expect(
+        inventoryReducer(state, { type: "product/restock", productId: "p1", quantity: -2 }),
+      ).toBe(state);
+      expect(
+        inventoryReducer(state, { type: "product/restock", productId: "p1", quantity: 1.5 }),
+      ).toBe(state);
+    });
+  });
+
+  describe("product/update", () => {
+    it("updates name, category and price without touching stock", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/update",
+        productId: "p1",
+        input: { name: "Café molido", category: "Granos", price: 75 },
+      });
+
+      expect(next).not.toBe(state);
+      expect(next.products[0]).not.toBe(state.products[0]);
+      expect(next.products[0]).toMatchObject({
+        id: "p1",
+        name: "Café molido",
+        category: "Granos",
+        stock: 10,
+        price: 75,
+      });
+      expect(next.products[1]).toBe(state.products[1]);
+    });
+
+    it("refuses a name that collides with another product", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/update",
+        productId: "p1",
+        input: { name: "TE", category: "Bebidas", price: 50 },
+      });
+
+      expect(next).toBe(state);
+    });
+
+    it("accepts the same name for the same product", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/update",
+        productId: "p1",
+        input: { name: "CAFÉ", category: "Bebidas", price: 60 },
+      });
+
+      expect(next).not.toBe(state);
+      expect(next.products[0]).toMatchObject({ name: "CAFÉ", price: 60, stock: 10 });
+    });
+
+    it("returns the same state for a missing product", () => {
+      const state = makeState();
+
+      const next = inventoryReducer(state, {
+        type: "product/update",
+        productId: "missing",
+        input: { name: "Jugo", category: "Bebidas", price: 30 },
+      });
+
+      expect(next).toBe(state);
     });
   });
 
