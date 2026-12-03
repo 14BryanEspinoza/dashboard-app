@@ -37,4 +37,43 @@ describe("ProductForm", () => {
 
     expect(screen.queryByLabelText("Stock")).not.toBeInTheDocument();
   });
+
+  it("validates edit mode on its own fields, without a placeholder stock", () => {
+    const onSubmit = vi.fn();
+
+    render(
+      <ProductForm
+        mode="edit"
+        product={products[0]}
+        products={products}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Precio"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(screen.getByText("El precio es obligatorio")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("submits edit mode without a stock value", () => {
+    const onSubmit = vi.fn();
+
+    render(
+      <ProductForm
+        mode="edit"
+        product={products[0]}
+        products={products}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Precio"), { target: { value: "75" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ name: "Café", category: "Bebidas", price: 75 });
+  });
 });

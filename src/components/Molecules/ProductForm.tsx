@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from "react";
-import { productFormSchema, type Product } from "@models";
+import { productEditFormSchema, productFormSchema, type Product } from "@models";
 import { findProductByName } from "@utils";
 import { Button, Input } from "@components/Atoms";
 
@@ -29,40 +29,62 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [errors, setErrors] = useState<FieldErrors>({});
 
+  const showIssue = (issue: { path: PropertyKey[]; message: string } | undefined) => {
+    const nextErrors: FieldErrors = {};
+    const field = issue?.path[0];
+
+    if (
+      issue &&
+      (field === "name" || field === "category" || field === "stock" || field === "price")
+    ) {
+      nextErrors[field] = issue.message;
+    }
+
+    setErrors(nextErrors);
+  };
+
+  const resetAddForm = () => {
+    setName("");
+    setCategory("");
+    setStock("");
+    setPrice("");
+  };
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const duplicate = findProductByName(products, name.trim());
     const duplicateIsAnotherProduct =
-      mode === "add"
-        ? duplicate !== undefined
-        : duplicate !== undefined && duplicate.id !== product?.id;
+      duplicate !== undefined && (mode === "add" || duplicate.id !== product?.id);
 
     if (name.trim() !== "" && duplicateIsAnotherProduct) {
       setErrors({ name: DUPLICATE_MESSAGE });
       return;
     }
 
-    const result = productFormSchema.safeParse({
-      name,
-      category,
-      price,
-      stock: mode === "add" ? stock : "0",
-    });
+    if (mode === "add") {
+      const result = productFormSchema.safeParse({ name, category, price, stock });
 
-    if (!result.success) {
-      const issue = result.error.issues[0];
-      const field = issue?.path[0];
-      const nextErrors: FieldErrors = {};
-
-      if (
-        issue &&
-        (field === "name" || field === "category" || field === "stock" || field === "price")
-      ) {
-        nextErrors[field] = issue.message;
+      if (!result.success) {
+        showIssue(result.error.issues[0]);
+        return;
       }
 
-      setErrors(nextErrors);
+      setErrors({});
+      onSubmit({
+        name: result.data.name,
+        category: result.data.category,
+        price: result.data.price,
+        stock: result.data.stock,
+      });
+      resetAddForm();
+      return;
+    }
+
+    const result = productEditFormSchema.safeParse({ name, category, price });
+
+    if (!result.success) {
+      showIssue(result.error.issues[0]);
       return;
     }
 
@@ -71,15 +93,7 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
       name: result.data.name,
       category: result.data.category,
       price: result.data.price,
-      ...(mode === "add" ? { stock: result.data.stock } : {}),
     });
-
-    if (mode === "add") {
-      setName("");
-      setCategory("");
-      setStock("");
-      setPrice("");
-    }
   };
 
   const clearError = (field: keyof FieldErrors) => {
