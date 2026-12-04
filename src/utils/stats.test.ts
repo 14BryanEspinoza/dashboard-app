@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Order, Product } from "@models";
 import {
+  categoryCounts,
   inventoryValue,
+  lowestStockProducts,
   lowStockProducts,
   monthlySummary,
   orderTotal,
   ordersInMonth,
+  recentOrders,
+  sortOrdersByNewest,
   totalRevenue,
   totalStock,
 } from "@utils/stats";
@@ -66,6 +70,85 @@ describe("sales and inventory selectors", () => {
 
     expect(lowStockProducts(products).map((product) => product.id)).toEqual(["p1", "p2"]);
     expect(lowStockProducts(products, 1).map((product) => product.id)).toEqual(["p1"]);
+  });
+});
+
+describe("sortOrdersByNewest", () => {
+  it("sorts by creation date without mutating the input", () => {
+    const orders = [
+      makeOrder({ id: "older", createdAt: "2026-11-01T12:00:00.000Z" }),
+      makeOrder({ id: "newest", createdAt: "2026-12-01T12:00:00.000Z" }),
+      makeOrder({ id: "middle", createdAt: "2026-11-15T12:00:00.000Z" }),
+    ];
+
+    const sorted = sortOrdersByNewest(orders);
+
+    expect(sorted.map((order) => order.id)).toEqual(["newest", "middle", "older"]);
+    expect(orders.map((order) => order.id)).toEqual(["older", "newest", "middle"]);
+  });
+
+  it("limits the recent activity list", () => {
+    const orders = Array.from({ length: 7 }, (_, index) =>
+      makeOrder({
+        id: `o${index}`,
+        createdAt: `2026-11-${String(index + 1).padStart(2, "0")}T12:00:00.000Z`,
+      }),
+    );
+
+    expect(recentOrders(orders).map((order) => order.id)).toEqual(["o6", "o5", "o4", "o3", "o2"]);
+    expect(recentOrders(orders, 2).map((order) => order.id)).toEqual(["o6", "o5"]);
+  });
+});
+
+describe("lowestStockProducts", () => {
+  const products = [
+    makeProduct({ id: "p1", name: "Café", stock: 10 }),
+    makeProduct({ id: "p2", name: "Té", stock: 3 }),
+    makeProduct({ id: "p3", name: "Azúcar", stock: 3 }),
+    makeProduct({ id: "p4", name: "Jugo", stock: 7 }),
+    makeProduct({ id: "p5", name: "Galletas", stock: 1 }),
+    makeProduct({ id: "p6", name: "Arroz", stock: 20 }),
+  ];
+
+  it("returns the five lowest stocks ascending, breaking ties by name", () => {
+    expect(lowestStockProducts(products).map((product) => product.id)).toEqual([
+      "p5",
+      "p3",
+      "p2",
+      "p4",
+      "p1",
+    ]);
+  });
+
+  it("honours the limit and does not mutate the input", () => {
+    expect(lowestStockProducts(products, 2).map((product) => product.id)).toEqual(["p5", "p3"]);
+    expect(products.map((product) => product.id)).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
+  });
+
+  it("returns an empty list when there are no products", () => {
+    expect(lowestStockProducts([])).toEqual([]);
+  });
+});
+
+describe("categoryCounts", () => {
+  it("groups products per trimmed category and sorts by count then name", () => {
+    const products = [
+      makeProduct({ id: "p1", category: "Bebidas" }),
+      makeProduct({ id: "p2", category: "Bebidas" }),
+      makeProduct({ id: "p3", category: "Granos" }),
+      makeProduct({ id: "p4", category: "Granos" }),
+      makeProduct({ id: "p5", category: "  " }),
+    ];
+
+    expect(categoryCounts(products)).toEqual([
+      { category: "Bebidas", count: 2 },
+      { category: "Granos", count: 2 },
+      { category: "Sin categoría", count: 1 },
+    ]);
+  });
+
+  it("returns an empty list when there are no products", () => {
+    expect(categoryCounts([])).toEqual([]);
   });
 });
 

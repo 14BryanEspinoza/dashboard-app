@@ -85,6 +85,9 @@ export const inventoryReducer = (
     }
 
     case "order/add": {
+      if (!Number.isInteger(action.order.quantity) || action.order.quantity <= 0) return state;
+      if (state.orders.some((order) => order.id === action.order.id)) return state;
+
       const product = state.products.find((candidate) => candidate.id === action.order.productId);
 
       if (!product || product.stock < action.order.quantity) return state;
@@ -101,13 +104,22 @@ export const inventoryReducer = (
     }
 
     case "order/remove": {
-      const exists = state.orders.some((order) => order.id === action.orderId);
+      const order = state.orders.find((candidate) => candidate.id === action.orderId);
 
-      if (!exists) return state;
+      if (!order) return state;
+
+      const product = state.products.find((candidate) => candidate.id === order.productId);
 
       return {
         ...state,
-        orders: state.orders.filter((order) => order.id !== action.orderId),
+        orders: state.orders.filter((candidate) => candidate.id !== order.id),
+        products: product
+          ? state.products.map((candidate) =>
+              candidate.id === product.id
+                ? { ...candidate, stock: candidate.stock + order.quantity }
+                : candidate,
+            )
+          : state.products,
       };
     }
 

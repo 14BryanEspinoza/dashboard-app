@@ -32,6 +32,31 @@ export const totalStock = (products: Product[]): number =>
 export const lowStockProducts = (products: Product[], threshold = 5): Product[] =>
   products.filter((product) => product.stock <= threshold);
 
+export const sortOrdersByNewest = (orders: Order[]): Order[] =>
+  [...orders].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+
+export const recentOrders = (orders: Order[], limit = 5): Order[] =>
+  sortOrdersByNewest(orders).slice(0, limit);
+
+export const lowestStockProducts = (products: Product[], limit = 5): Product[] =>
+  [...products]
+    .sort((left, right) => left.stock - right.stock || left.name.localeCompare(right.name))
+    .slice(0, limit);
+
+export const categoryCounts = (products: Product[]): { category: string; count: number }[] => {
+  const counts = new Map<string, number>();
+
+  for (const product of products) {
+    const category = product.category.trim() || "Sin categoría";
+
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+
+  return [...counts.entries()]
+    .map(([category, count]) => ({ category, count }))
+    .sort((left, right) => right.count - left.count || left.category.localeCompare(right.category));
+};
+
 const yearMonthOf = (date: Date, timeZone: string): YearMonth => {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,

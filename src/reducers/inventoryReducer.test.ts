@@ -254,19 +254,58 @@ describe("inventoryReducer", () => {
       expect(next).toBe(state);
       expect(next.orders).toHaveLength(0);
     });
+
+    it("returns the same state for a non-positive or fractional quantity", () => {
+      const state = makeState();
+
+      for (const quantity of [0, -1, 1.5]) {
+        expect(inventoryReducer(state, { type: "order/add", order: makeOrder({ quantity }) })).toBe(
+          state,
+        );
+      }
+    });
+
+    it("returns the same state for a duplicate order id", () => {
+      const state = makeState();
+      state.orders.push(makeOrder({ id: "o1" }));
+
+      const next = inventoryReducer(state, {
+        type: "order/add",
+        order: makeOrder({ id: "o1" }),
+      });
+
+      expect(next).toBe(state);
+      expect(next.products[0].stock).toBe(10);
+    });
   });
 
   describe("order/remove", () => {
-    it("removes the order without restoring stock", () => {
+    it("removes the order and restores the reserved stock", () => {
       const state = makeState();
-      state.orders.push(makeOrder());
+      const order = makeOrder({ quantity: 4 });
+      const withOrder = inventoryReducer(state, { type: "order/add", order });
+
+      const next = inventoryReducer(withOrder, {
+        type: "order/remove",
+        orderId: order.id,
+      });
+
+      expect(next).not.toBe(withOrder);
+      expect(next.orders).toHaveLength(0);
+      expect(next.products[0]).not.toBe(withOrder.products[0]);
+      expect(next.products[0].stock).toBe(10);
+      expect(next.products[1]).toBe(withOrder.products[1]);
+    });
+
+    it("removes the order without stock changes when its product is gone", () => {
+      const state = makeState();
+      state.orders.push(makeOrder({ productId: "missing" }));
 
       const next = inventoryReducer(state, {
         type: "order/remove",
         orderId: "o1",
       });
 
-      expect(next).not.toBe(state);
       expect(next.orders).toHaveLength(0);
       expect(next.products).toBe(state.products);
     });
