@@ -13,6 +13,8 @@
       "@/*": ["./src/*"],
       "@components": ["./src/components/index.ts"],
       "@components/*": ["./src/components/*"],
+      "@context": ["./src/context/index.ts"],
+      "@context/*": ["./src/context/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@models": ["./src/models/index.ts"],
       "@models/*": ["./src/models/*"],

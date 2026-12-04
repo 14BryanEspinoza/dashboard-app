@@ -103,7 +103,7 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
   };
 
   return (
-    <form className={styleBase} onSubmit={handleSubmit}>
+    <form className={styleBase} onSubmit={handleSubmit} noValidate>
       <h2 className="text-lg font-bold text-text">
         {mode === "add" ? "Agregar producto" : "Editar producto"}
       </h2>

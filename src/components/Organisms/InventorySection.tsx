@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Product, ProductId } from "@models";
 import { normalizeText } from "@utils";
-import { useInventory } from "@hooks/useInventory";
+import { useInventoryContext } from "@context";
 import { Input } from "@components/Atoms";
 import { ProductForm, ProductRow } from "@components/Molecules";
 
@@ -18,7 +18,8 @@ const emptyStateBase =
   "rounded-xl border border-dashed border-border bg-surface-muted p-8 text-center text-sm text-text-muted";
 
 export const InventorySection = () => {
-  const { inventory, addProduct, restockProduct, updateProduct, removeProduct } = useInventory();
+  const { inventory, addProduct, restockProduct, updateProduct, removeProduct } =
+    useInventoryContext();
   const [filter, setFilter] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
