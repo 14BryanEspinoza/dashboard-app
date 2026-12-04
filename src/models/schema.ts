@@ -1,13 +1,7 @@
 import { z } from "zod";
 import type { InventoryState } from "./inventory";
-import type { Order } from "./order";
-import type { NewProductInput, Product, ProductId } from "./product";
-
-export interface OrderFormValues {
-  client: string;
-  productId: ProductId;
-  quantity: number;
-}
+import type { NewOrderInput, Order } from "./order";
+import type { NewProductInput, Product } from "./product";
 
 export const productSchema = z.object({
   id: z.string({ error: "El identificador es obligatorio" }).min(1, {
@@ -130,4 +124,4 @@ export const orderFormSchema = z.object({
         .int({ error: "La cantidad debe ser un número entero" })
         .positive({ error: "La cantidad debe ser mayor que cero" }),
     ),
-}) satisfies z.ZodType<OrderFormValues, unknown>;
+}) satisfies z.ZodType<NewOrderInput, unknown>;
