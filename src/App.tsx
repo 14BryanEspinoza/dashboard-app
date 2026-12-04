@@ -1,23 +1,32 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
-import { AppHeader, DashboardSection, InventorySection, OrderSection } from "@components";
-import { InventoryProvider } from "@context";
+import { AppShell } from "@components/Organisms/AppShell";
+import { InventorySection } from "@components/Organisms/InventorySection";
+import { OrderSection } from "@components/Organisms/OrderSection";
+import { InventoryProvider, ThemeProvider } from "@context";
+
+const DashboardSection = lazy(() =>
+  import("@components/Organisms/DashboardSection").then((module) => ({
+    default: module.DashboardSection,
+  })),
+);
 
 function App() {
   return (
-    <InventoryProvider>
-      <div className="flex min-h-dvh flex-col bg-bg">
-        <AppHeader />
-
-        <main className="mx-auto w-full max-w-5xl flex-1 p-4 md:p-8">
-          <Routes>
-            <Route path="/" element={<DashboardSection />} />
-            <Route path="/inventario" element={<InventorySection />} />
-            <Route path="/ordenes" element={<OrderSection />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </InventoryProvider>
+    <ThemeProvider>
+      <InventoryProvider>
+        <AppShell>
+          <Suspense fallback={<p className="text-sm text-text-muted">Cargando panel…</p>}>
+            <Routes>
+              <Route path="/" element={<DashboardSection />} />
+              <Route path="/inventario" element={<InventorySection />} />
+              <Route path="/ordenes" element={<OrderSection />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </AppShell>
+      </InventoryProvider>
+    </ThemeProvider>
   );
 }
 

@@ -1,16 +1,15 @@
-import type { IconType } from "react-icons";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
 
 interface Props {
   label: string;
   value: string | number;
-  icon: IconType;
   trendPercentage?: number | null;
 }
 
-const styleBase = "flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 md:p-5";
+const styleBase =
+  "flex flex-col items-center gap-2 rounded-[1.25rem] border border-glass-border bg-glass p-5 text-center shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-primary hover:shadow-lg md:gap-3 md:p-6";
 
-export const KpiCard = ({ label, value, icon: Icon, trendPercentage }: Props) => {
+export const KpiCard = ({ label, value, trendPercentage }: Props) => {
   const hasTrend = trendPercentage !== undefined && trendPercentage !== null;
   const isPositive = (trendPercentage ?? 0) >= 0;
   const TrendIcon = isPositive ? FiArrowUp : FiArrowDown;
@@ -18,25 +17,21 @@ export const KpiCard = ({ label, value, icon: Icon, trendPercentage }: Props) =>
 
   return (
     <article aria-label={label} className={styleBase}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-text-muted">{label}</p>
+      <span className="text-xs font-medium uppercase tracking-wide text-text-muted md:text-sm">
+        {label}
+      </span>
 
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Icon aria-hidden="true" className="h-5 w-5" />
-        </span>
-      </div>
-
-      <p className="text-2xl font-bold text-text">{value}</p>
+      <p className="text-2xl font-bold leading-tight text-text md:text-[2rem]">{value}</p>
 
       {hasTrend && (
-        <p
-          className={`flex items-center gap-1 text-xs font-semibold ${
+        <span
+          className={`flex items-center gap-1 text-xs font-medium md:text-sm ${
             isPositive ? "text-success" : "text-danger"
           }`}
         >
-          <TrendIcon aria-hidden="true" className="h-3.5 w-3.5" />
+          <TrendIcon aria-hidden="true" className="h-4 w-4" />
           <span>{roundedTrend}% vs. mes anterior</span>
-        </p>
+        </span>
       )}
     </article>
   );

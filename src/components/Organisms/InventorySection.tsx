@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { Product, ProductId } from "@models";
 import { normalizeText } from "@utils";
 import { useInventoryContext } from "@context";
-import { Input } from "@components/Atoms";
-import { ProductForm, ProductRow } from "@components/Molecules";
+import { Button, FloatingInput } from "@components/Atoms";
+import { ProductCard, ProductForm, ScreenHeader } from "@components/Molecules";
 
 interface ProductFormValues {
   name: string;
@@ -12,21 +12,42 @@ interface ProductFormValues {
   stock?: number;
 }
 
-const styleBase = "flex flex-col gap-6";
+const panelBase =
+  "mb-8 rounded-lg border border-glass-border bg-glass p-6 shadow-md backdrop-blur-md";
 
-const emptyStateBase =
-  "rounded-xl border border-dashed border-border bg-surface-muted p-8 text-center text-sm text-text-muted";
+const panelTitleRow = "mb-6 flex items-center justify-between gap-4";
+
+const togglerClass =
+  "cursor-pointer rounded-lg bg-primary px-4 py-1.5 text-lg font-bold text-white transition-all hover:scale-105 hover:bg-primary-hover";
+
+const productsGrid = "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6";
 
 export const InventorySection = () => {
   const { inventory, addProduct, restockProduct, updateProduct, removeProduct } =
     useInventoryContext();
   const [filter, setFilter] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
 
   const normalizedFilter = normalizeText(filter.trim());
   const visibleProducts = normalizedFilter
     ? inventory.products.filter((product) => normalizeText(product.name).includes(normalizedFilter))
     : inventory.products;
+
+  const openAddForm = () => {
+    setEditingProduct(null);
+    setIsFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setEditingProduct(null);
+    setIsFormOpen(false);
+  };
+
+  const startEditing = (product: Product) => {
+    setEditingProduct(product);
+    setIsFormOpen(true);
+  };
 
   const handleAdd = (values: ProductFormValues) => {
     if (values.stock === undefined) return;
@@ -47,74 +68,89 @@ export const InventorySection = () => {
       category: values.category,
       price: values.price,
     });
-    setEditingProduct(null);
+    closeForm();
   };
 
   const handleRemove = (productId: ProductId) => {
-    const product = inventory.products.find((candidate) => candidate.id === productId);
-
-    if (!product) return;
-    if (!window.confirm(`¿Eliminar "${product.name}"?`)) return;
-
     removeProduct(productId);
+
+    if (editingProduct?.id === productId) closeForm();
   };
 
   return (
-    <section className={styleBase}>
-      <h1 className="text-2xl font-bold text-text">Inventario</h1>
+    <section>
+      <ScreenHeader title="Inventario" />
 
-      <ProductForm
-        key={editingProduct?.id ?? "add"}
-        mode={editingProduct ? "edit" : "add"}
-        product={editingProduct ?? undefined}
-        products={inventory.products}
-        onSubmit={editingProduct ? handleUpdate : handleAdd}
-        onCancel={editingProduct ? () => setEditingProduct(null) : undefined}
-      />
+      <div className={panelBase}>
+        <div className={panelTitleRow}>
+          <h2 className="text-xl font-bold text-text">
+            {editingProduct ? "Editar Producto" : "Agregar Productos"}
+          </h2>
 
-      <div className="flex flex-col gap-4">
-        <Input
-          id="product-filter"
-          label="Buscar producto"
-          type="search"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-          autoComplete="off"
-        />
+          <button
+            type="button"
+            onClick={isFormOpen ? closeForm : openAddForm}
+            aria-expanded={isFormOpen}
+            aria-controls="product-form"
+            aria-label={
+              isFormOpen ? "Cerrar formulario de producto" : "Abrir formulario de producto"
+            }
+            className={togglerClass}
+          >
+            {isFormOpen ? "×" : "+"}
+          </button>
+        </div>
 
-        {visibleProducts.length === 0 ? (
-          <p className={emptyStateBase}>
-            {inventory.products.length === 0
-              ? "No hay productos registrados."
-              : "Ningún producto coincide con la búsqueda."}
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-            <table className="w-full border-collapse">
-              <thead className="hidden md:table-header-group">
-                <tr className="border-b border-border text-left text-xs font-semibold uppercase text-text-muted">
-                  <th className="px-4 py-3">Producto</th>
-                  <th className="px-4 py-3">Stock</th>
-                  <th className="px-4 py-3">Precio</th>
-                  <th className="px-4 py-3">Acciones</th>
-                </tr>
-              </thead>
-
-              <tbody className="block md:table-row-group">
-                {visibleProducts.map((product) => (
-                  <ProductRow
-                    key={product.id}
-                    product={product}
-                    onRestock={restockProduct}
-                    onEdit={setEditingProduct}
-                    onRemove={handleRemove}
-                  />
-                ))}
-              </tbody>
-            </table>
+        {isFormOpen && (
+          <div id="product-form">
+            <ProductForm
+              key={editingProduct?.id ?? "add"}
+              mode={editingProduct ? "edit" : "add"}
+              product={editingProduct ?? undefined}
+              products={inventory.products}
+              onSubmit={editingProduct ? handleUpdate : handleAdd}
+              onCancel={closeForm}
+            />
           </div>
         )}
       </div>
+
+      <form className="mb-8 flex items-center gap-4" onSubmit={(event) => event.preventDefault()}>
+        <div className="max-w-[400px] flex-1">
+          <FloatingInput
+            id="product-filter"
+            label="Buscar"
+            type="search"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+            autoComplete="off"
+          />
+        </div>
+
+        <Button type="submit" className="px-6 py-3">
+          Buscar
+        </Button>
+      </form>
+
+      {visibleProducts.length === 0 ? (
+        <p className="w-full py-10 text-center text-sm text-text-muted">
+          {inventory.products.length === 0
+            ? "No hay productos registrados."
+            : "Ningún producto coincide con la búsqueda."}
+        </p>
+      ) : (
+        <div className={productsGrid}>
+          {visibleProducts.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onRestock={restockProduct}
+              onEdit={startEditing}
+              onRemove={handleRemove}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 };
