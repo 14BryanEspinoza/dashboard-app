@@ -1,17 +1,11 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import type { NewProductInput, OrderId, ProductId } from "@models";
+import type { NewOrderInput, NewProductInput, OrderId, ProductId } from "@models";
 import { inventoryReducer, type ProductUpdateInput } from "@reducers/inventoryReducer";
 import { loadInventory, parseInventory, saveInventory, STORAGE_KEY } from "@utils/storage";
 
 export type AddOrderResult =
   | { ok: true }
   | { ok: false; reason: "product-not-found" | "insufficient-stock" };
-
-export interface AddOrderInput {
-  client: string;
-  productId: ProductId;
-  quantity: number;
-}
 
 export const useInventory = () => {
   const [initial] = useState(loadInventory);
@@ -61,7 +55,7 @@ export const useInventory = () => {
     dispatch({ type: "product/remove", productId });
   };
 
-  const addOrder = (input: AddOrderInput): AddOrderResult => {
+  const addOrder = (input: NewOrderInput): AddOrderResult => {
     const product = inventory.products.find((candidate) => candidate.id === input.productId);
 
     if (!product) return { ok: false, reason: "product-not-found" };

@@ -11,3 +11,9 @@ export interface Order {
   readonly unitPrice: number;
   readonly createdAt: string;
 }
+
+export interface NewOrderInput {
+  client: string;
+  productId: ProductId;
+  quantity: number;
+}
