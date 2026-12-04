@@ -15,8 +15,8 @@ describe("ProductForm", () => {
 
     render(<ProductForm mode="add" products={products} onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText("Nombre"), { target: { value: "cafe" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(screen.getByLabelText("Nombre del Producto"), { target: { value: "cafe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Agregar" }));
 
     expect(
       screen.getByText("Ya existe un producto con ese nombre. Usá Reponer para sumar unidades."),
@@ -51,8 +51,8 @@ describe("ProductForm", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Precio"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(screen.getByLabelText("Precio del Producto"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(screen.getByText("El precio es obligatorio")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -71,8 +71,8 @@ describe("ProductForm", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Precio"), { target: { value: "75" } });
-    fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+    fireEvent.change(screen.getByLabelText("Precio del Producto"), { target: { value: "75" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(onSubmit).toHaveBeenCalledWith({ name: "Café", category: "Bebidas", price: 75 });
   });

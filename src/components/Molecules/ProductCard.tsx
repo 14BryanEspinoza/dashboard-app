@@ -11,15 +11,16 @@ interface Props {
 }
 
 const styleBase =
-  "block rounded-xl border border-border bg-surface p-4 md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0";
+  "flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md";
 
-const cellBase = "block px-0 py-1 text-sm text-text md:table-cell md:px-4 md:py-3";
+const detailRow = "flex items-center justify-between gap-4 text-sm text-text-muted";
 
 const restockInputBase =
-  "w-24 rounded-lg border border-border bg-surface-muted px-2 py-1 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/40";
+  "w-24 rounded-lg border border-border bg-surface px-2 py-1 text-sm text-text focus:border-primary focus:outline-none";
 
-export const ProductRow = ({ product, onRestock, onEdit, onRemove }: Props) => {
+export const ProductCard = ({ product, onRestock, onEdit, onRemove }: Props) => {
   const [isRestocking, setIsRestocking] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [quantity, setQuantity] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -50,23 +51,27 @@ export const ProductRow = ({ product, onRestock, onEdit, onRemove }: Props) => {
   };
 
   return (
-    <tr className={styleBase}>
-      <td className={cellBase}>
-        <p className="font-semibold text-text">{product.name}</p>
-        <p className="text-xs text-text-muted">{product.category}</p>
-      </td>
+    <article className={styleBase}>
+      <div>
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 className="text-lg font-bold text-text">{product.name}</h2>
+          <span className="text-xs text-text">{formatCurrency(product.price)}</span>
+        </div>
 
-      <td className={cellBase}>
-        <span className="text-text-muted md:hidden">Stock: </span>
-        {product.stock}
-      </td>
+        <div className="flex flex-col gap-2">
+          <p className={detailRow}>
+            <span>Categoría:</span>
+            <strong className="text-text">{product.category}</strong>
+          </p>
 
-      <td className={cellBase}>
-        <span className="text-text-muted md:hidden">Precio: </span>
-        {formatCurrency(product.price)}
-      </td>
+          <p className={detailRow}>
+            <span>Stock:</span>
+            <strong className="text-text">{product.stock}</strong>
+          </p>
+        </div>
+      </div>
 
-      <td className={cellBase}>
+      <div className="mt-6 flex flex-col gap-2">
         {isRestocking ? (
           <form className="flex flex-col gap-2" onSubmit={handleRestock}>
             <div className="flex items-center gap-2">
@@ -100,8 +105,30 @@ export const ProductRow = ({ product, onRestock, onEdit, onRemove }: Props) => {
 
             {error && <p className="text-xs text-danger">{error}</p>}
           </form>
+        ) : isConfirming ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-danger">¿Eliminar este producto del inventario?</p>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="danger"
+                className="px-2 py-1 text-xs"
+                onClick={() => onRemove(product.id)}
+              >
+                Eliminar
+              </Button>
+
+              <Button
+                variant="secondary"
+                className="px-2 py-1 text-xs"
+                onClick={() => setIsConfirming(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               variant="secondary"
               className="px-2 py-1 text-xs"
@@ -117,13 +144,13 @@ export const ProductRow = ({ product, onRestock, onEdit, onRemove }: Props) => {
             <Button
               variant="danger"
               className="px-2 py-1 text-xs"
-              onClick={() => onRemove(product.id)}
+              onClick={() => setIsConfirming(true)}
             >
               Eliminar
             </Button>
           </div>
         )}
-      </td>
-    </tr>
+      </div>
+    </article>
   );
 };

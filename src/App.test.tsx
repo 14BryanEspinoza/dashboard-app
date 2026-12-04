@@ -20,26 +20,30 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("renders the dashboard at the root route", () => {
+test("renders the dashboard at the root route", async () => {
   renderAt("/");
 
-  expect(screen.getByRole("heading", { name: "Panel", level: 1 })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: "Bienvenido de nuevo", level: 1 }),
+  ).toBeInTheDocument();
 });
 
-test("renders the inventory screen", () => {
+test("renders the inventory screen", async () => {
   renderAt("/inventario");
 
-  expect(screen.getByRole("heading", { name: "Inventario" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Inventario" })).toBeInTheDocument();
 });
 
-test("renders the orders screen", () => {
+test("renders the orders screen", async () => {
   renderAt("/ordenes");
 
-  expect(screen.getByRole("heading", { name: "Órdenes" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Órdenes de Venta" })).toBeInTheDocument();
 });
 
-test("redirects unknown paths to the dashboard", () => {
+test("redirects unknown paths to the dashboard", async () => {
   renderAt("/ruta-inexistente");
 
-  expect(screen.getByRole("heading", { name: "Panel", level: 1 })).toBeInTheDocument();
+  expect(
+    await screen.findByRole("heading", { name: "Bienvenido de nuevo", level: 1 }),
+  ).toBeInTheDocument();
 });

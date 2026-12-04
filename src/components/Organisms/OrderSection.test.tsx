@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { InventoryProvider } from "@context";
+import { InventoryProvider, ThemeProvider } from "@context";
+import { AppShell } from "@components/Organisms/AppShell";
 import { OrderSection } from "@components/Organisms/OrderSection";
 import { STORAGE_KEY } from "@utils/storage";
 
@@ -21,11 +22,17 @@ const seed = (state: InventoryState) => {
 const renderSection = () =>
   render(
     <MemoryRouter>
-      <InventoryProvider>
-        <OrderSection />
-      </InventoryProvider>
+      <ThemeProvider>
+        <InventoryProvider>
+          <AppShell>
+            <OrderSection />
+          </AppShell>
+        </InventoryProvider>
+      </ThemeProvider>
     </MemoryRouter>,
   );
+
+const orderCards = () => screen.getAllByRole("article");
 
 beforeEach(() => {
   localStorage.clear();
@@ -41,7 +48,7 @@ describe("OrderSection", () => {
 
     renderSection();
 
-    expect(screen.getByText("Todavía no hay órdenes registradas.")).toBeInTheDocument();
+    expect(screen.getByText("No hay órdenes registradas.")).toBeInTheDocument();
   });
 
   it("renders the newest order first using the name snapshot", () => {
@@ -71,14 +78,14 @@ describe("OrderSection", () => {
 
     renderSection();
 
-    const rows = screen.getAllByRole("row").slice(1);
+    const cards = orderCards();
 
-    expect(rows[0]).toHaveTextContent("Luis");
-    expect(rows[0]).toHaveTextContent("Café antiguo");
-    expect(rows[1]).toHaveTextContent("Ana");
+    expect(cards[0]).toHaveTextContent("Luis");
+    expect(cards[0]).toHaveTextContent("Café antiguo");
+    expect(cards[1]).toHaveTextContent("Ana");
   });
 
-  it("confirms the deletion and restores the reserved stock", () => {
+  it("confirms the deletion, removes the card and restores the reserved stock", () => {
     seed({
       products: [product],
       orders: [
@@ -96,18 +103,19 @@ describe("OrderSection", () => {
 
     renderSection();
 
-    expect(screen.getByRole("option", { name: "Café (8 disponibles)" })).toBeInTheDocument();
+    const card = orderCards()[0];
 
-    const row = screen.getAllByRole("row")[1];
+    fireEvent.click(within(card).getByRole("button", { name: "Eliminar" }));
 
-    fireEvent.click(within(row).getByRole("button", { name: "Eliminar" }));
+    expect(within(card).getByText("¿Eliminar esta orden? El stock se repone.")).toBeInTheDocument();
 
-    expect(within(row).getByText("¿Eliminar esta orden? El stock se repone.")).toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
-
-    fireEvent.click(within(row).getByRole("button", { name: "Eliminar" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Eliminar" }));
 
     expect(screen.queryByText("Ana")).not.toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Café (10 disponibles)" })).toBeInTheDocument();
+    expect(screen.getByText("No hay órdenes registradas.")).toBeInTheDocument();
+
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as InventoryState;
+
+    expect(stored.products[0].stock).toBe(10);
   });
 });

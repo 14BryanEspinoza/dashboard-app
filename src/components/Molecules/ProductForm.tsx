@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { productEditFormSchema, productFormSchema, type Product } from "@models";
 import { findProductByName } from "@utils";
-import { Button, Input } from "@components/Atoms";
+import { Button, FloatingInput } from "@components/Atoms";
 
 interface Props {
   mode: "add" | "edit";
@@ -19,8 +19,6 @@ interface FieldErrors {
 }
 
 const DUPLICATE_MESSAGE = "Ya existe un producto con ese nombre. Usá Reponer para sumar unidades.";
-
-const styleBase = "flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 md:p-5";
 
 export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Props) => {
   const [name, setName] = useState(product?.name ?? "");
@@ -103,15 +101,11 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
   };
 
   return (
-    <form className={styleBase} onSubmit={handleSubmit} noValidate>
-      <h2 className="text-lg font-bold text-text">
-        {mode === "add" ? "Agregar producto" : "Editar producto"}
-      </h2>
-
+    <form onSubmit={handleSubmit} noValidate>
       <div className="grid gap-4 md:grid-cols-2">
-        <Input
+        <FloatingInput
           id="product-name"
-          label="Nombre"
+          label="Nombre del Producto"
           value={name}
           onChange={(event) => {
             setName(event.target.value);
@@ -121,7 +115,7 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
           autoComplete="off"
         />
 
-        <Input
+        <FloatingInput
           id="product-category"
           label="Categoría"
           value={category}
@@ -134,7 +128,7 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
         />
 
         {mode === "add" && (
-          <Input
+          <FloatingInput
             id="product-stock"
             label="Stock"
             type="number"
@@ -150,9 +144,9 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
           />
         )}
 
-        <Input
+        <FloatingInput
           id="product-price"
-          label="Precio"
+          label="Precio del Producto"
           type="number"
           min={0}
           step={0.01}
@@ -166,11 +160,13 @@ export const ProductForm = ({ mode, product, products, onSubmit, onCancel }: Pro
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit">Guardar</Button>
+      <div className="mt-2 flex flex-col gap-2 md:flex-row">
+        <Button type="submit" className="w-full py-3">
+          {mode === "add" ? "Agregar" : "Guardar cambios"}
+        </Button>
 
         {onCancel && (
-          <Button variant="secondary" onClick={onCancel}>
+          <Button variant="secondary" className="py-3" onClick={onCancel}>
             Cancelar
           </Button>
         )}

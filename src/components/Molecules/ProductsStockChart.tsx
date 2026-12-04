@@ -1,3 +1,4 @@
+import "chart.js/auto";
 import type { ChartData, ChartOptions } from "chart.js";
 import { Bar } from "react-chartjs-2";
 import type { Product } from "@models";
@@ -7,16 +8,16 @@ interface Props {
   products: Product[];
 }
 
-const styleBase = "flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 md:p-5";
+const styleBase =
+  "flex h-full flex-col rounded-[1.25rem] border border-glass-border bg-glass p-5 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-primary hover:shadow-lg md:p-6";
 
 const chartData = (products: Product[]): ChartData<"bar"> => ({
   labels: products.map((product) => product.name),
   datasets: [
     {
-      label: "Stock",
+      label: "Stock Actual",
       data: products.map((product) => product.stock),
-      backgroundColor: "#2563eb",
-      borderRadius: 6,
+      backgroundColor: "#3b82f6",
     },
   ],
 });
@@ -40,12 +41,12 @@ export const ProductsStockChart = ({ products }: Props) => {
 
   return (
     <section className={styleBase}>
-      <h3 className="text-base font-bold text-text">Productos con menor stock</h3>
+      <h2 className="mb-8 text-base font-bold text-text md:text-xl">Productos con menor stock</h2>
 
       {lowestStock.length === 0 ? (
         <p className="text-sm text-text-muted">Sin datos para mostrar.</p>
       ) : (
-        <div className="h-64">
+        <div className="h-[250px] xl:h-[300px]">
           <Bar data={chartData(lowestStock)} options={chartOptions} />
         </div>
       )}
