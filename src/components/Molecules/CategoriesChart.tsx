@@ -1,3 +1,4 @@
+import "chart.js/auto";
 import type { ChartData, ChartOptions } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
 import type { Product } from "@models";
@@ -14,7 +15,8 @@ interface CategoryEntry {
 
 const CATEGORY_COLORS = ["#3b82f6", "#8b5cf6", "#ec4899", "#f97316", "#10b981", "#64748b"];
 
-const styleBase = "flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 md:p-5";
+const styleBase =
+  "flex h-full flex-col rounded-[1.25rem] border border-glass-border bg-glass p-5 shadow-md backdrop-blur-md transition-all hover:-translate-y-1 hover:border-primary hover:shadow-lg md:p-6";
 
 const chartData = (entries: CategoryEntry[]): ChartData<"doughnut"> => ({
   labels: entries.map((entry) => entry.category),
@@ -23,8 +25,7 @@ const chartData = (entries: CategoryEntry[]): ChartData<"doughnut"> => ({
       label: "Productos",
       data: entries.map((entry) => entry.count),
       backgroundColor: entries.map((_, index) => CATEGORY_COLORS[index % CATEGORY_COLORS.length]),
-      borderColor: "#ffffff",
-      borderWidth: 2,
+      borderWidth: 0,
     },
   ],
 });
@@ -32,6 +33,7 @@ const chartData = (entries: CategoryEntry[]): ChartData<"doughnut"> => ({
 const chartOptions: ChartOptions<"doughnut"> = {
   responsive: true,
   maintainAspectRatio: false,
+  cutout: "70%",
   plugins: {
     legend: { position: "bottom" },
   },
@@ -42,12 +44,12 @@ export const CategoriesChart = ({ products }: Props) => {
 
   return (
     <section className={styleBase}>
-      <h3 className="text-base font-bold text-text">Productos por categoría</h3>
+      <h2 className="mb-8 text-base font-bold text-text md:text-xl">Productos por categoría</h2>
 
       {categories.length === 0 ? (
         <p className="text-sm text-text-muted">Sin datos para mostrar.</p>
       ) : (
-        <div className="h-64">
+        <div className="h-[250px] xl:h-[300px]">
           <Doughnut data={chartData(categories)} options={chartOptions} />
         </div>
       )}

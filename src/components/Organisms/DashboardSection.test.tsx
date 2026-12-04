@@ -1,7 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { InventoryProvider } from "@context";
+import { InventoryProvider, ThemeProvider } from "@context";
+import { AppShell } from "@components/Organisms/AppShell";
 import { DashboardSection } from "@components/Organisms/DashboardSection";
 import { STORAGE_KEY } from "@utils/storage";
 import { formatCurrency } from "@utils";
@@ -46,9 +48,15 @@ const renderDashboard = (state: InventoryState) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
   return render(
-    <InventoryProvider>
-      <DashboardSection />
-    </InventoryProvider>,
+    <MemoryRouter>
+      <ThemeProvider>
+        <InventoryProvider>
+          <AppShell>
+            <DashboardSection />
+          </AppShell>
+        </InventoryProvider>
+      </ThemeProvider>
+    </MemoryRouter>,
   );
 };
 
@@ -72,9 +80,9 @@ describe("DashboardSection", () => {
   it("renders the four KPIs from the current month", () => {
     renderDashboard(inventory());
 
-    expect(kpi("Productos")).toHaveTextContent("2");
-    expect(kpi("Unidades en stock")).toHaveTextContent("10");
-    expect(kpi("Órdenes del mes")).toHaveTextContent("1");
+    expect(kpi("Total Productos")).toHaveTextContent("2");
+    expect(kpi("Stock Total")).toHaveTextContent("10");
+    expect(kpi("Órdenes del Mes")).toHaveTextContent("1");
     expect(kpi("Ingresos del mes")).toHaveTextContent(formatCurrency(200));
   });
 
@@ -104,6 +112,6 @@ describe("DashboardSection", () => {
     renderDashboard({ products: [], orders: [] });
 
     expect(screen.getAllByText("Sin datos para mostrar.")).toHaveLength(2);
-    expect(screen.getByText("Sin órdenes registradas.")).toBeInTheDocument();
+    expect(screen.getByText("No hay actividad reciente registrada.")).toBeInTheDocument();
   });
 });

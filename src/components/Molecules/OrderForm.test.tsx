@@ -21,13 +21,13 @@ const renderForm = (onSubmit = okSubmit(), list: Product[] = products) =>
   );
 
 const fillValid = () => {
-  fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "Ana Pérez" } });
+  fireEvent.change(screen.getByLabelText("Nombre del Cliente"), { target: { value: "Ana Pérez" } });
   fireEvent.change(screen.getByLabelText("Producto"), { target: { value: "p1" } });
-  fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "2" } });
 };
 
 const submit = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Registrar orden" }));
+  fireEvent.click(screen.getByRole("button", { name: "Agregar" }));
 };
 
 afterEach(() => {
@@ -40,15 +40,17 @@ describe("OrderForm", () => {
 
     expect(screen.getByText(/No hay productos registrados\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Agregá uno en Inventario." })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Registrar orden" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Agregar" })).not.toBeInTheDocument();
   });
 
   it("requires a product before submitting", () => {
     const onSubmit = okSubmit();
     renderForm(onSubmit);
 
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "Ana Pérez" } });
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Nombre del Cliente"), {
+      target: { value: "Ana Pérez" },
+    });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "1" } });
     submit();
 
     expect(screen.getByText("Seleccione un producto", { selector: "p" })).toBeInTheDocument();
@@ -59,9 +61,9 @@ describe("OrderForm", () => {
     const onSubmit = okSubmit();
     renderForm(onSubmit);
 
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "ab" } });
+    fireEvent.change(screen.getByLabelText("Nombre del Cliente"), { target: { value: "ab" } });
     fireEvent.change(screen.getByLabelText("Producto"), { target: { value: "p1" } });
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "1" } });
     submit();
 
     expect(screen.getByText("El cliente debe tener al menos 3 caracteres")).toBeInTheDocument();
@@ -72,14 +74,16 @@ describe("OrderForm", () => {
     const onSubmit = okSubmit();
     renderForm(onSubmit);
 
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: "Ana Pérez" } });
+    fireEvent.change(screen.getByLabelText("Nombre del Cliente"), {
+      target: { value: "Ana Pérez" },
+    });
     fireEvent.change(screen.getByLabelText("Producto"), { target: { value: "p1" } });
 
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "0" } });
     submit();
     expect(screen.getByText("La cantidad debe ser mayor que cero")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "2.5" } });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "2.5" } });
     submit();
     expect(screen.getByText("La cantidad debe ser un número entero")).toBeInTheDocument();
 
@@ -91,7 +95,7 @@ describe("OrderForm", () => {
     renderForm(onSubmit);
 
     fillValid();
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "5" } });
     submit();
 
     expect(screen.getByText("Stock insuficiente. Disponible: 2.")).toBeInTheDocument();
@@ -102,10 +106,10 @@ describe("OrderForm", () => {
     renderForm();
 
     fireEvent.change(screen.getByLabelText("Producto"), { target: { value: "p1" } });
-    fireEvent.change(screen.getByLabelText("Cantidad"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Cantidad Total"), { target: { value: "3" } });
 
-    expect(screen.getByText(formatCurrency(50))).toBeInTheDocument();
-    expect(screen.getByText(formatCurrency(150))).toBeInTheDocument();
+    expect(screen.getByLabelText("Precio del Producto")).toHaveValue(formatCurrency(50));
+    expect(screen.getByLabelText("Precio Total")).toHaveValue(formatCurrency(150));
   });
 
   it("submits the parsed values and resets the form", () => {
@@ -121,9 +125,9 @@ describe("OrderForm", () => {
       quantity: 2,
     });
 
-    const client = screen.getByLabelText("Cliente") as HTMLInputElement;
+    const client = screen.getByLabelText("Nombre del Cliente") as HTMLInputElement;
     const product = screen.getByLabelText("Producto") as HTMLSelectElement;
-    const quantity = screen.getByLabelText("Cantidad") as HTMLInputElement;
+    const quantity = screen.getByLabelText("Cantidad Total") as HTMLInputElement;
 
     expect(client.value).toBe("");
     expect(product.value).toBe("");

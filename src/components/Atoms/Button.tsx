@@ -5,12 +5,12 @@ interface Props extends ComponentPropsWithRef<"button"> {
 }
 
 const styleBase =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-4 py-2 text-sm font-bold transition-all disabled:cursor-not-allowed disabled:opacity-50";
 
 const variantStyles: Record<NonNullable<Props["variant"]>, string> = {
-  primary: "bg-primary text-white hover:opacity-90",
-  secondary: "border border-border bg-surface text-text hover:bg-surface-muted",
-  danger: "border border-danger text-danger hover:bg-danger/10",
+  primary: "bg-primary text-white hover:bg-primary-hover hover:shadow-md",
+  secondary: "border-border bg-surface text-text hover:border-primary hover:text-primary",
+  danger: "text-danger hover:border-danger hover:bg-danger/10",
 };
 
 export const Button = ({
