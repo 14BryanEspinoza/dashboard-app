@@ -5,7 +5,7 @@ import { DashboardSkeleton } from "@components/Organisms/DashboardSkeleton";
 import { InventorySection } from "@components/Organisms/InventorySection";
 import { OrderSection } from "@components/Organisms/OrderSection";
 import { WelcomeScreen } from "@components/Organisms/WelcomeScreen";
-import { InventoryProvider, ThemeProvider, useInventoryContext } from "@context";
+import { InventoryProvider, ThemeProvider, ToastProvider, useInventoryContext } from "@context";
 
 const DashboardSection = lazy(() =>
   import("@components/Organisms/DashboardSection").then((module) => ({
@@ -37,9 +37,11 @@ const AppContent = () => {
 function App() {
   return (
     <ThemeProvider>
-      <InventoryProvider>
-        <AppContent />
-      </InventoryProvider>
+      <ToastProvider>
+        <InventoryProvider>
+          <AppContent />
+        </InventoryProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }
