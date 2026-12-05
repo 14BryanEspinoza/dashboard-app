@@ -1,6 +1,7 @@
 import "chart.js/auto";
 import type { ChartData, ChartOptions } from "chart.js";
 import { Bar } from "react-chartjs-2";
+import { useTheme } from "@context";
 import type { Product } from "@models";
 import { lowestStockProducts } from "@utils";
 
@@ -22,22 +23,32 @@ const chartData = (products: Product[]): ChartData<"bar"> => ({
   ],
 });
 
-const chartOptions: ChartOptions<"bar"> = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-  },
-  scales: {
-    y: {
-      beginAtZero: true,
-      ticks: { precision: 0 },
-    },
-  },
-};
-
 export const ProductsStockChart = ({ products }: Props) => {
+  const { theme } = useTheme();
   const lowestStock = lowestStockProducts(products);
+  const tickColor = theme === "dark" ? "#94a3b8" : "#64748b";
+  const gridColor = theme === "dark" ? "#334155" : "#e2e8f0";
+
+  const chartOptions: ChartOptions<"bar"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+    },
+    scales: {
+      x: {
+        ticks: { color: tickColor },
+        grid: { color: gridColor, tickColor: gridColor },
+        border: { color: gridColor },
+      },
+      y: {
+        beginAtZero: true,
+        ticks: { color: tickColor, precision: 0 },
+        grid: { color: gridColor, tickColor: gridColor },
+        border: { color: gridColor },
+      },
+    },
+  };
 
   return (
     <section className={styleBase}>
