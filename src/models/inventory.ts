@@ -6,6 +6,11 @@ export interface InventoryState {
   orders: Order[];
 }
 
+export interface PersistedInventory {
+  readonly version: 1;
+  readonly state: InventoryState;
+}
+
 export const createEmptyInventory = (): InventoryState => ({
   products: [],
   orders: [],

@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { loadInventory, parseInventory, saveInventory, STORAGE_KEY } from "@utils/storage";
+import {
+  clearStoredInventory,
+  decodeInventory,
+  encodeInventory,
+  loadInventory,
+  parseInventory,
+  saveInventory,
+  STORAGE_KEY,
+  STORAGE_VERSION,
+} from "@utils/storage";
 
 const sampleState = (): InventoryState => ({
   products: [{ id: "p1", name: "Café", category: "Bebidas", stock: 10, price: 50 }],
@@ -26,46 +35,82 @@ afterEach(() => {
 });
 
 describe("storage", () => {
-  it("exposes the single versioned key", () => {
+  it("exposes the versioned key and version", () => {
     expect(STORAGE_KEY).toBe("dashboard-app/inventory:v1");
+    expect(STORAGE_VERSION).toBe(1);
   });
 
-  it("round-trips an inventory document", () => {
+  it("round-trips a versioned inventory document", () => {
     const state = sampleState();
 
     expect(saveInventory(state)).toBe(true);
-    expect(localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(state));
-    expect(loadInventory()).toEqual(state);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual({
+      version: 1,
+      state,
+    });
+    expect(loadInventory()).toEqual({ status: "ok", state });
   });
 
-  it("returns an empty inventory when the key is absent", () => {
-    expect(loadInventory()).toEqual({ products: [], orders: [] });
+  it("encodes and decodes a versioned document", () => {
+    const state = sampleState();
+    const raw = encodeInventory(state);
+
+    expect(JSON.parse(raw)).toEqual({ version: 1, state });
+    expect(decodeInventory(raw)).toEqual({ ok: true, state });
   });
 
-  it("returns an empty inventory for invalid JSON", () => {
+  it("migrates a legacy raw state on read", () => {
+    const state = sampleState();
+    const raw = JSON.stringify(state);
+
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    expect(decodeInventory(raw)).toEqual({ ok: true, state });
+    expect(loadInventory()).toEqual({ status: "ok", state });
+  });
+
+  it("returns empty when the key is absent", () => {
+    expect(loadInventory()).toEqual({ status: "empty" });
+  });
+
+  it("reports corrupt data for invalid JSON", () => {
     localStorage.setItem(STORAGE_KEY, "{not-json");
 
-    expect(loadInventory()).toEqual({ products: [], orders: [] });
+    expect(loadInventory()).toEqual({ status: "corrupt" });
   });
 
-  it("returns an empty inventory for schema-invalid data", () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
+  it("rejects an unknown version", () => {
+    const raw = JSON.stringify({ version: 2, state: sampleState() });
+
+    expect(decodeInventory(raw)).toEqual({ ok: false, reason: "invalid-payload" });
+
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    expect(loadInventory()).toEqual({ status: "corrupt" });
+  });
+
+  it("rejects schema-invalid data", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      state: {
         products: [{ id: "p1", name: "Café", category: "Bebidas", stock: -1, price: 50 }],
         orders: [],
-      }),
-    );
+      },
+    });
 
-    expect(loadInventory()).toEqual({ products: [], orders: [] });
+    expect(decodeInventory(raw)).toEqual({ ok: false, reason: "invalid-payload" });
+
+    localStorage.setItem(STORAGE_KEY, raw);
+
+    expect(loadInventory()).toEqual({ status: "corrupt" });
   });
 
-  it("parses a valid document and rejects an invalid one", () => {
-    const state = sampleState();
+  it("returns unavailable when reading from localStorage fails", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("access denied");
+    });
 
-    expect(parseInventory(JSON.stringify(state))).toEqual(state);
-    expect(parseInventory("[]")).toBeNull();
-    expect(parseInventory("not-json")).toBeNull();
+    expect(loadInventory()).toEqual({ status: "unavailable" });
   });
 
   it("returns false when writing to localStorage fails", () => {
@@ -76,11 +121,26 @@ describe("storage", () => {
     expect(saveInventory(sampleState())).toBe(false);
   });
 
-  it("returns an empty inventory when reading from localStorage fails", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+  it("clears the stored key and swallows removal errors", () => {
+    localStorage.setItem(STORAGE_KEY, encodeInventory(sampleState()));
+
+    clearStoredInventory();
+
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
       throw new Error("access denied");
     });
 
-    expect(loadInventory()).toEqual({ products: [], orders: [] });
+    expect(() => clearStoredInventory()).not.toThrow();
+  });
+
+  it("keeps the parseInventory compatibility wrapper", () => {
+    const state = sampleState();
+
+    expect(parseInventory(encodeInventory(state))).toEqual(state);
+    expect(parseInventory(JSON.stringify(state))).toEqual(state);
+    expect(parseInventory("[]")).toBeNull();
+    expect(parseInventory("not-json")).toBeNull();
   });
 });
