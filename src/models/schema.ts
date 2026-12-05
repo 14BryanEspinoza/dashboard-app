@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { InventoryState } from "./inventory";
+import type { InventoryState, PersistedInventory } from "./inventory";
 import type { NewOrderInput, Order } from "./order";
 import type { NewProductInput, Product } from "./product";
 
@@ -49,6 +49,11 @@ export const inventorySchema = z.object({
   products: z.array(productSchema),
   orders: z.array(orderSchema),
 }) satisfies z.ZodType<InventoryState>;
+
+export const persistedInventorySchema = z.object({
+  version: z.literal(1),
+  state: inventorySchema,
+}) satisfies z.ZodType<PersistedInventory>;
 
 export const productFormSchema = z.object({
   name: z

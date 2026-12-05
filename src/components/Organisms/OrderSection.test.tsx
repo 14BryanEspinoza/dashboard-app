@@ -114,8 +114,10 @@ describe("OrderSection", () => {
     expect(screen.queryByText("Ana")).not.toBeInTheDocument();
     expect(screen.getByText("No hay órdenes registradas.")).toBeInTheDocument();
 
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as InventoryState;
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
+      state: InventoryState;
+    };
 
-    expect(stored.products[0].stock).toBe(10);
+    expect(stored.state.products[0].stock).toBe(10);
   });
 });
