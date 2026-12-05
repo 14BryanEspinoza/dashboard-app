@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Product, ProductId } from "@models";
 import { normalizeText } from "@utils";
-import { useInventoryContext } from "@context";
+import { useInventoryContext, useToast } from "@context";
 import { Button, FloatingInput } from "@components/Atoms";
 import { ProductCard, ProductForm, ScreenHeader } from "@components/Molecules";
 
@@ -23,8 +23,9 @@ const togglerClass =
 const productsGrid = "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6";
 
 export const InventorySection = () => {
-  const { inventory, addProduct, restockProduct, updateProduct, removeProduct } =
+  const { inventory, addProduct, restockProduct, updateProduct, removeProduct, undoLastDelete } =
     useInventoryContext();
+  const { showToast } = useToast();
   const [filter, setFilter] = useState("");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -72,9 +73,22 @@ export const InventorySection = () => {
   };
 
   const handleRemove = (productId: ProductId) => {
-    removeProduct(productId);
+    if (!removeProduct(productId)) return;
 
     if (editingProduct?.id === productId) closeForm();
+
+    showToast({
+      message: "Producto eliminado.",
+      duration: 6000,
+      action: {
+        label: "Deshacer",
+        onAction: () => {
+          if (!undoLastDelete()) {
+            showToast({ kind: "info", message: "Ya no se puede deshacer: hubo otros cambios." });
+          }
+        },
+      },
+    });
   };
 
   return (

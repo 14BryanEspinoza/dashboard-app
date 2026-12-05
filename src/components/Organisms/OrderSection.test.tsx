@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { InventoryProvider, ThemeProvider } from "@context";
+import { InventoryProvider, ThemeProvider, ToastProvider } from "@context";
 import { AppShell } from "@components/Organisms/AppShell";
 import { OrderSection } from "@components/Organisms/OrderSection";
 import { STORAGE_KEY } from "@utils/storage";
@@ -19,15 +19,25 @@ const seed = (state: InventoryState) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 };
 
+const storedStock = (): number => {
+  const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
+    state: InventoryState;
+  };
+
+  return stored.state.products[0].stock;
+};
+
 const renderSection = () =>
   render(
     <MemoryRouter>
       <ThemeProvider>
-        <InventoryProvider>
-          <AppShell>
-            <OrderSection />
-          </AppShell>
-        </InventoryProvider>
+        <ToastProvider>
+          <InventoryProvider>
+            <AppShell>
+              <OrderSection />
+            </AppShell>
+          </InventoryProvider>
+        </ToastProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
@@ -85,7 +95,7 @@ describe("OrderSection", () => {
     expect(cards[1]).toHaveTextContent("Ana");
   });
 
-  it("confirms the deletion, removes the card and restores the reserved stock", () => {
+  it("deletes immediately and restores the order and stock through undo", () => {
     seed({
       products: [product],
       orders: [
@@ -107,17 +117,14 @@ describe("OrderSection", () => {
 
     fireEvent.click(within(card).getByRole("button", { name: "Eliminar" }));
 
-    expect(within(card).getByText("¿Eliminar esta orden? El stock se repone.")).toBeInTheDocument();
-
-    fireEvent.click(within(card).getByRole("button", { name: "Eliminar" }));
-
     expect(screen.queryByText("Ana")).not.toBeInTheDocument();
     expect(screen.getByText("No hay órdenes registradas.")).toBeInTheDocument();
+    expect(screen.getByText("Orden eliminada.")).toBeInTheDocument();
+    expect(storedStock()).toBe(10);
 
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as {
-      state: InventoryState;
-    };
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
 
-    expect(stored.state.products[0].stock).toBe(10);
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+    expect(storedStock()).toBe(8);
   });
 });

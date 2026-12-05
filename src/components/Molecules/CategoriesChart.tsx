@@ -1,6 +1,7 @@
 import "chart.js/auto";
 import type { ChartData, ChartOptions } from "chart.js";
 import { Doughnut } from "react-chartjs-2";
+import { useTheme } from "@context";
 import type { Product } from "@models";
 import { categoryCounts } from "@utils";
 
@@ -30,17 +31,22 @@ const chartData = (entries: CategoryEntry[]): ChartData<"doughnut"> => ({
   ],
 });
 
-const chartOptions: ChartOptions<"doughnut"> = {
-  responsive: true,
-  maintainAspectRatio: false,
-  cutout: "70%",
-  plugins: {
-    legend: { position: "bottom" },
-  },
-};
-
 export const CategoriesChart = ({ products }: Props) => {
+  const { theme } = useTheme();
   const categories = categoryCounts(products);
+  const tickColor = theme === "dark" ? "#94a3b8" : "#64748b";
+
+  const chartOptions: ChartOptions<"doughnut"> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: "70%",
+    plugins: {
+      legend: {
+        position: "bottom",
+        labels: { color: tickColor },
+      },
+    },
+  };
 
   return (
     <section className={styleBase}>

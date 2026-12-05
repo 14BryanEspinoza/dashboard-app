@@ -1,5 +1,12 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-var.woff2") format("woff2");
+}
 
 @theme static {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -22,7 +29,7 @@
   --color-info: #06b6d4;
 }
 
-[data-theme="dark"] {
+:root[data-theme="dark"] {
   --color-bg: #0f172a;
   --color-surface: #1e293b;
   --color-surface-muted: #334155;
@@ -41,7 +48,13 @@
 
 @layer base {
   html {
+    background-color: var(--color-bg);
+    color-scheme: light;
     scroll-behavior: smooth;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
   }
 
   body {
@@ -53,6 +66,17 @@
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

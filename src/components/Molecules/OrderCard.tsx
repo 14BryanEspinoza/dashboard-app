@@ -4,10 +4,7 @@ import { Button } from "@components/Atoms";
 
 interface Props {
   order: Order;
-  isConfirming: boolean;
-  onRequestRemove: () => void;
-  onCancelRemove: () => void;
-  onConfirmRemove: () => void;
+  onRemove: () => void;
 }
 
 const styleBase =
@@ -15,13 +12,7 @@ const styleBase =
 
 const detailRow = "flex items-center justify-between gap-4 text-sm text-text-muted";
 
-export const OrderCard = ({
-  order,
-  isConfirming,
-  onRequestRemove,
-  onCancelRemove,
-  onConfirmRemove,
-}: Props) => {
+export const OrderCard = ({ order, onRemove }: Props) => {
   return (
     <article className={styleBase}>
       <div>
@@ -53,28 +44,10 @@ export const OrderCard = ({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-2">
-        {isConfirming ? (
-          <>
-            <p className="text-xs text-danger">¿Eliminar esta orden? El stock se repone.</p>
-
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="danger" className="px-2 py-1 text-xs" onClick={onConfirmRemove}>
-                Eliminar
-              </Button>
-
-              <Button variant="secondary" className="px-2 py-1 text-xs" onClick={onCancelRemove}>
-                Cancelar
-              </Button>
-            </div>
-          </>
-        ) : (
-          <div className="flex justify-end">
-            <Button variant="danger" className="px-2 py-1 text-xs" onClick={onRequestRemove}>
-              Eliminar
-            </Button>
-          </div>
-        )}
+      <div className="mt-6 flex justify-end">
+        <Button variant="danger" className="px-2 py-1 text-xs" onClick={onRemove}>
+          Eliminar
+        </Button>
       </div>
     </article>
   );

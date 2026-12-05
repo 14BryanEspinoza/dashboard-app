@@ -1,10 +1,11 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@components/Organisms/AppShell";
+import { DashboardSkeleton } from "@components/Organisms/DashboardSkeleton";
 import { InventorySection } from "@components/Organisms/InventorySection";
 import { OrderSection } from "@components/Organisms/OrderSection";
 import { WelcomeScreen } from "@components/Organisms/WelcomeScreen";
-import { InventoryProvider, ThemeProvider, useInventoryContext } from "@context";
+import { InventoryProvider, ThemeProvider, ToastProvider, useInventoryContext } from "@context";
 
 const DashboardSection = lazy(() =>
   import("@components/Organisms/DashboardSection").then((module) => ({
@@ -21,7 +22,7 @@ const AppContent = () => {
 
   return (
     <AppShell>
-      <Suspense fallback={<p className="text-sm text-text-muted">Cargando panel…</p>}>
+      <Suspense fallback={<DashboardSkeleton />}>
         <Routes>
           <Route path="/" element={<DashboardSection />} />
           <Route path="/inventario" element={<InventorySection />} />
@@ -36,9 +37,11 @@ const AppContent = () => {
 function App() {
   return (
     <ThemeProvider>
-      <InventoryProvider>
-        <AppContent />
-      </InventoryProvider>
+      <ToastProvider>
+        <InventoryProvider>
+          <AppContent />
+        </InventoryProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

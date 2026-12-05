@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { OrderId } from "@models";
 import { sortOrdersByNewest } from "@utils";
-import { useInventoryContext } from "@context";
+import { useInventoryContext, useToast } from "@context";
 import { OrderCard, OrderForm, ScreenHeader } from "@components/Molecules";
 
 const panelBase =
@@ -15,15 +15,27 @@ const togglerClass =
 const ordersGrid = "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6";
 
 export const OrderSection = () => {
-  const { inventory, addOrder, removeOrder } = useInventoryContext();
-  const [pendingDeleteId, setPendingDeleteId] = useState<OrderId | null>(null);
+  const { inventory, addOrder, removeOrder, undoLastDelete } = useInventoryContext();
+  const { showToast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   const orders = sortOrdersByNewest(inventory.orders);
 
-  const handleConfirmRemove = (orderId: OrderId) => {
-    removeOrder(orderId);
-    setPendingDeleteId(null);
+  const handleRemove = (orderId: OrderId) => {
+    if (!removeOrder(orderId)) return;
+
+    showToast({
+      message: "Orden eliminada.",
+      duration: 6000,
+      action: {
+        label: "Deshacer",
+        onAction: () => {
+          if (!undoLastDelete()) {
+            showToast({ kind: "info", message: "Ya no se puede deshacer: hubo otros cambios." });
+          }
+        },
+      },
+    });
   };
 
   return (
@@ -60,14 +72,7 @@ export const OrderSection = () => {
       ) : (
         <div className={ordersGrid}>
           {orders.map((order) => (
-            <OrderCard
-              key={order.id}
-              order={order}
-              isConfirming={pendingDeleteId === order.id}
-              onRequestRemove={() => setPendingDeleteId(order.id)}
-              onCancelRemove={() => setPendingDeleteId(null)}
-              onConfirmRemove={() => handleConfirmRemove(order.id)}
-            />
+            <OrderCard key={order.id} order={order} onRemove={() => handleRemove(order.id)} />
           ))}
         </div>
       )}
