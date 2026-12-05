@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { InventoryProvider, ThemeProvider } from "@context";
+import { InventoryProvider, ThemeProvider, ToastProvider } from "@context";
 import { DataMenu } from "@components/Molecules/DataMenu";
 import { encodeInventory, STORAGE_KEY } from "@utils/storage";
 
@@ -23,15 +23,24 @@ const storedState = (): InventoryState => {
 const renderMenu = () =>
   render(
     <ThemeProvider>
-      <InventoryProvider>
-        <DataMenu />
-      </InventoryProvider>
+      <ToastProvider>
+        <InventoryProvider>
+          <DataMenu />
+        </InventoryProvider>
+      </ToastProvider>
     </ThemeProvider>,
   );
 
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem(STORAGE_KEY, encodeInventory(seededState()));
+
+  if (typeof crypto.randomUUID !== "function") {
+    Object.defineProperty(crypto, "randomUUID", {
+      configurable: true,
+      value: () => "00000000-0000-4000-8000-000000000000",
+    });
+  }
 });
 
 afterEach(() => {
@@ -72,5 +81,29 @@ describe("DataMenu", () => {
 
     expect(storedState().products).toHaveLength(8);
     expect(screen.getByText("Datos de ejemplo restaurados.")).toBeInTheDocument();
+  });
+
+  it("focuses inside the dialog when opened", () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Datos" }));
+
+    expect(screen.getByRole("button", { name: "Cerrar" })).toHaveFocus();
+  });
+
+  it("closes with Escape and returns focus to the trigger", () => {
+    renderMenu();
+
+    const trigger = screen.getByRole("button", { name: "Datos" });
+
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    expect(screen.getByRole("dialog", { name: "Datos" })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 });

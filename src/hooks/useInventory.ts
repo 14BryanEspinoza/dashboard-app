@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import {
   createDemoInventory,
   createEmptyInventory,
@@ -48,16 +48,44 @@ export const useInventory = () => {
   const [gate, setGate] = useState<InventoryGate>(() => gateFromLoad(initialLoad));
   const [storageAvailable, setStorageAvailable] = useState(initialLoad.status !== "unavailable");
   const [persistenceError, setPersistenceError] = useState<string | null>(null);
+  const [lastDelete, setLastDelete] = useState<{
+    before: InventoryState;
+    after: InventoryState;
+  } | null>(null);
+  const inventoryRef = useRef(inventory);
+  const lastDeleteRef = useRef(lastDelete);
+
+  useEffect(() => {
+    inventoryRef.current = inventory;
+  }, [inventory]);
+
+  useEffect(() => {
+    lastDeleteRef.current = lastDelete;
+  }, [lastDelete]);
 
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      if (event.key !== STORAGE_KEY || event.newValue === null) return;
+      if (event.storageArea && event.storageArea !== localStorage) return;
+      if (event.key !== STORAGE_KEY) return;
+
+      if (event.newValue === null) {
+        const empty = createEmptyInventory();
+
+        inventoryRef.current = empty;
+        setLastDelete(null);
+        dispatch({ type: "inventory/replace", state: empty });
+        setGate("welcome");
+        return;
+      }
 
       const decoded = decodeInventory(event.newValue);
 
       if (!decoded.ok) return;
 
+      inventoryRef.current = decoded.state;
+      setLastDelete(null);
       dispatch({ type: "inventory/replace", state: decoded.state });
+      setGate("ready");
     };
 
     window.addEventListener("storage", handleStorage);
@@ -65,17 +93,21 @@ export const useInventory = () => {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  const commit = (action: InventoryAction) => {
-    const next = inventoryReducer(inventory, action);
+  const commit = (action: InventoryAction): InventoryState => {
+    const current = inventoryRef.current;
+    const next = inventoryReducer(current, action);
 
-    if (next === inventory) return;
+    if (next === current) return current;
 
-    dispatch(action);
+    inventoryRef.current = next;
+    dispatch({ type: "inventory/replace", state: next });
 
     const saved = saveInventory(next);
 
     setPersistenceError(saved ? null : SAVE_ERROR);
     setStorageAvailable(saved);
+
+    return next;
   };
 
   const addProduct = (input: NewProductInput) => {
@@ -93,12 +125,23 @@ export const useInventory = () => {
     commit({ type: "product/update", productId, input });
   };
 
-  const removeProduct = (productId: ProductId) => {
-    commit({ type: "product/remove", productId });
+  const removeAndTrack = (action: InventoryAction): boolean => {
+    const before = inventoryRef.current;
+    const after = commit(action);
+
+    if (after === before) return false;
+
+    setLastDelete({ before, after });
+
+    return true;
   };
 
+  const removeProduct = (productId: ProductId): boolean =>
+    removeAndTrack({ type: "product/remove", productId });
+
   const addOrder = (input: NewOrderInput): AddOrderResult => {
-    const product = inventory.products.find((candidate) => candidate.id === input.productId);
+    const current = inventoryRef.current;
+    const product = current.products.find((candidate) => candidate.id === input.productId);
 
     if (!product) return { ok: false, reason: "product-not-found" };
     if (product.stock < input.quantity) return { ok: false, reason: "insufficient-stock" };
@@ -119,27 +162,49 @@ export const useInventory = () => {
     return { ok: true };
   };
 
-  const removeOrder = (orderId: OrderId) => {
-    commit({ type: "order/remove", orderId });
+  const removeOrder = (orderId: OrderId): boolean =>
+    removeAndTrack({ type: "order/remove", orderId });
+
+  const undoLastDelete = (): boolean => {
+    const snapshot = lastDeleteRef.current;
+
+    if (!snapshot) return false;
+
+    if (inventoryRef.current !== snapshot.after) {
+      setLastDelete(null);
+      return false;
+    }
+
+    commit({ type: "inventory/replace", state: snapshot.before });
+    setLastDelete(null);
+
+    return true;
   };
 
   const startWithDemo = () => {
+    setLastDelete(null);
     commit({ type: "inventory/replace", state: createDemoInventory(new Date()) });
     setGate("ready");
   };
 
   const startEmpty = () => {
+    setLastDelete(null);
     commit({ type: "inventory/replace", state: createEmptyInventory() });
     setGate("ready");
   };
 
   const resetDemo = () => {
+    setLastDelete(null);
     commit({ type: "inventory/replace", state: createDemoInventory(new Date()) });
     setGate("ready");
   };
 
   const clearAll = () => {
-    dispatch({ type: "inventory/replace", state: createEmptyInventory() });
+    const empty = createEmptyInventory();
+
+    inventoryRef.current = empty;
+    setLastDelete(null);
+    dispatch({ type: "inventory/replace", state: empty });
     clearStoredInventory();
     setGate("welcome");
     setPersistenceError(null);
@@ -155,6 +220,7 @@ export const useInventory = () => {
       return { ok: false, message: "El archivo no contiene un inventario válido." };
     }
 
+    setLastDelete(null);
     commit({ type: "inventory/replace", state: decoded.state });
     setGate("ready");
 
@@ -172,6 +238,7 @@ export const useInventory = () => {
     removeProduct,
     addOrder,
     removeOrder,
+    undoLastDelete,
     startWithDemo,
     startEmpty,
     resetDemo,

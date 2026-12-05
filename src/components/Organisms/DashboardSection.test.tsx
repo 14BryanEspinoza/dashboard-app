@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
-import { InventoryProvider, ThemeProvider } from "@context";
+import { InventoryProvider, ThemeProvider, ToastProvider } from "@context";
 import { AppShell } from "@components/Organisms/AppShell";
 import { DashboardSection } from "@components/Organisms/DashboardSection";
 import { STORAGE_KEY } from "@utils/storage";
@@ -50,11 +50,13 @@ const renderDashboard = (state: InventoryState) => {
   return render(
     <MemoryRouter>
       <ThemeProvider>
-        <InventoryProvider>
-          <AppShell>
-            <DashboardSection />
-          </AppShell>
-        </InventoryProvider>
+        <ToastProvider>
+          <InventoryProvider>
+            <AppShell>
+              <DashboardSection />
+            </AppShell>
+          </InventoryProvider>
+        </ToastProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
