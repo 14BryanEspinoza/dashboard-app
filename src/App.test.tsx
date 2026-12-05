@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
@@ -54,6 +54,22 @@ test("redirects unknown paths to the dashboard", async () => {
   expect(
     await screen.findByRole("heading", { name: "Bienvenido de nuevo", level: 1 }),
   ).toBeInTheDocument();
+});
+
+test("closes the navigation drawer with Escape and returns focus to the toggle", async () => {
+  renderAt("/");
+
+  const toggle = await screen.findByRole("button", { name: "Abrir menú de navegación" });
+
+  toggle.focus();
+  fireEvent.click(toggle);
+
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  fireEvent.keyDown(document, { key: "Escape" });
+
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveFocus();
 });
 
 test("shows the welcome gate when storage is empty", () => {

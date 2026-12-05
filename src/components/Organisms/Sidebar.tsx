@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import type { IconType } from "react-icons";
 import { FiGrid, FiPackage, FiShoppingCart } from "react-icons/fi";
 import { NavLink } from "react-router";
 import { useSidebar } from "@context";
+import { useFocusTrap } from "@hooks/useFocusTrap";
 import { ThemeToggle } from "@components/Atoms";
 
 interface NavItem {
@@ -18,15 +20,19 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-4 rounded-xl px-5 py-3 text-sm font-medium transition-all ${
+  `group flex items-center gap-4 rounded-xl px-5 py-3 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
     isActive ? "bg-primary text-white shadow-md" : "text-text-muted hover:bg-bg hover:text-primary"
   }`;
 
 export const Sidebar = () => {
   const { isOpen, close } = useSidebar();
+  const asideRef = useRef<HTMLElement>(null);
+
+  useFocusTrap({ active: isOpen, containerRef: asideRef, onClose: close });
 
   return (
     <aside
+      ref={asideRef}
       id="sidebar"
       role="navigation"
       aria-label="Navegación principal"
@@ -39,7 +45,7 @@ export const Sidebar = () => {
           to="/"
           onClick={close}
           aria-label="Ir al inicio de DashboardApp"
-          className="mb-12 flex items-center gap-3 text-2xl font-bold text-primary transition-all hover:scale-[1.02] hover:text-primary-hover"
+          className="mb-12 flex items-center gap-3 text-2xl font-bold text-primary transition-all hover:scale-[1.02] hover:text-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
           <img src="/icon.png" alt="" width={32} height={32} aria-hidden="true" />
           <span>DashboardApp</span>
@@ -50,7 +56,10 @@ export const Sidebar = () => {
             {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink to={to} end={end} className={linkClass} onClick={close}>
-                  <Icon aria-hidden="true" className="h-5 w-5" />
+                  <Icon
+                    aria-hidden="true"
+                    className="h-5 w-5 transition-transform duration-200 group-hover:scale-110"
+                  />
                   {label}
                 </NavLink>
               </li>

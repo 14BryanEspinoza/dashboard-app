@@ -1,12 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { FiDatabase, FiDownload, FiUpload } from "react-icons/fi";
-import { useInventoryContext } from "@context";
+import { useInventoryContext, useToast } from "@context";
+import { useFocusTrap } from "@hooks/useFocusTrap";
 import { Button } from "@components/Atoms";
-
-interface Feedback {
-  kind: "success" | "error";
-  message: string;
-}
 
 const backdropClass = "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6";
 
@@ -16,13 +12,13 @@ const actionRow = "flex flex-col gap-2";
 
 export const DataMenu = () => {
   const { exportJson, importJson, resetDemo, clearAll } = useInventoryContext();
+  const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const openMenu = () => {
-    setFeedback(null);
     setIsConfirmingClear(false);
     setIsOpen(true);
   };
@@ -31,6 +27,8 @@ export const DataMenu = () => {
     setIsOpen(false);
     setIsConfirmingClear(false);
   };
+
+  useFocusTrap({ active: isOpen, containerRef: dialogRef, onClose: closeMenu });
 
   const handleExport = () => {
     const blob = new Blob([exportJson()], { type: "application/json" });
@@ -41,7 +39,7 @@ export const DataMenu = () => {
     link.download = "dashboard-app-backup.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 0);
-    setFeedback({ kind: "success", message: "Copia exportada correctamente." });
+    showToast({ kind: "success", message: "Copia exportada correctamente." });
   };
 
   const handleImportClick = () => {
@@ -57,11 +55,11 @@ export const DataMenu = () => {
     const raw = await file.text();
     const result = importJson(raw);
 
-    setFeedback(
-      result.ok
-        ? { kind: "success", message: "Inventario importado correctamente." }
-        : { kind: "error", message: result.message },
-    );
+    if (result.ok) {
+      showToast({ kind: "success", message: "Inventario importado correctamente." });
+    } else {
+      showToast({ kind: "error", message: result.message });
+    }
 
     input.value = "";
   };
@@ -69,7 +67,7 @@ export const DataMenu = () => {
   const handleReset = () => {
     resetDemo();
     setIsConfirmingClear(false);
-    setFeedback({ kind: "success", message: "Datos de ejemplo restaurados." });
+    showToast({ kind: "success", message: "Datos de ejemplo restaurados." });
   };
 
   const handleClear = () => {
@@ -80,6 +78,7 @@ export const DataMenu = () => {
 
     clearAll();
     closeMenu();
+    showToast({ kind: "success", message: "Datos borrados. Podés empezar de nuevo." });
   };
 
   return (
@@ -92,6 +91,7 @@ export const DataMenu = () => {
       {isOpen && (
         <div className={backdropClass} onClick={closeMenu} role="presentation">
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="data-menu-title"
@@ -154,17 +154,6 @@ export const DataMenu = () => {
                 </Button>
               )}
             </div>
-
-            {feedback && (
-              <p
-                role={feedback.kind === "error" ? "alert" : "status"}
-                className={`mt-4 text-sm ${
-                  feedback.kind === "error" ? "text-danger" : "text-success"
-                }`}
-              >
-                {feedback.message}
-              </p>
-            )}
           </div>
         </div>
       )}
