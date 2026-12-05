@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
+import type { InventoryState } from "@models";
+import { encodeInventory, STORAGE_KEY } from "@utils/storage";
 import App from "@/App";
 
 vi.mock("react-chartjs-2", () => ({
@@ -8,12 +10,18 @@ vi.mock("react-chartjs-2", () => ({
   Doughnut: () => null,
 }));
 
+const emptyState = (): InventoryState => ({ products: [], orders: [] });
+
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <App />
     </MemoryRouter>,
   );
+
+beforeEach(() => {
+  localStorage.setItem(STORAGE_KEY, encodeInventory(emptyState()));
+});
 
 afterEach(() => {
   cleanup();
@@ -45,5 +53,15 @@ test("redirects unknown paths to the dashboard", async () => {
 
   expect(
     await screen.findByRole("heading", { name: "Bienvenido de nuevo", level: 1 }),
+  ).toBeInTheDocument();
+});
+
+test("shows the welcome gate when storage is empty", () => {
+  localStorage.clear();
+
+  renderAt("/");
+
+  expect(
+    screen.getByRole("heading", { name: "Bienvenido a DashboardApp", level: 1 }),
   ).toBeInTheDocument();
 });

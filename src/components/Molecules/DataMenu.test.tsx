@@ -1,0 +1,76 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import type { InventoryState } from "@models";
+import { InventoryProvider, ThemeProvider } from "@context";
+import { DataMenu } from "@components/Molecules/DataMenu";
+import { encodeInventory, STORAGE_KEY } from "@utils/storage";
+
+const seededState = (): InventoryState => ({
+  products: [{ id: "p1", name: "Café", category: "Bebidas", stock: 5, price: 50 }],
+  orders: [],
+});
+
+const storedState = (): InventoryState => {
+  const payload = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as {
+    state: InventoryState;
+  } | null;
+
+  if (!payload) throw new Error("Expected a stored inventory");
+
+  return payload.state;
+};
+
+const renderMenu = () =>
+  render(
+    <ThemeProvider>
+      <InventoryProvider>
+        <DataMenu />
+      </InventoryProvider>
+    </ThemeProvider>,
+  );
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem(STORAGE_KEY, encodeInventory(seededState()));
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe("DataMenu", () => {
+  it("opens the data dialog", () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Datos" }));
+
+    expect(screen.getByRole("dialog", { name: "Datos" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar JSON" })).toBeInTheDocument();
+  });
+
+  it("rejects an invalid import with a message", async () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Datos" }));
+
+    const input = screen.getByLabelText("Archivo JSON de inventario") as HTMLInputElement;
+    const file = new File(["not-json"], "inventario.json", { type: "application/json" });
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(
+      await screen.findByText("El archivo no contiene un inventario válido."),
+    ).toBeInTheDocument();
+  });
+
+  it("replaces the inventory when resetting demo data", () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Datos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reiniciar datos demo" }));
+
+    expect(storedState().products).toHaveLength(8);
+    expect(screen.getByText("Datos de ejemplo restaurados.")).toBeInTheDocument();
+  });
+});

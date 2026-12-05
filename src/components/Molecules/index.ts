@@ -1,3 +1,4 @@
+export * from "./DataMenu";
 export * from "./KpiCard";
 export * from "./OrderCard";
 export * from "./OrderForm";
