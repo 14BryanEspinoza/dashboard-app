@@ -20,7 +20,6 @@ const restockInputBase =
 
 export const ProductCard = ({ product, onRestock, onEdit, onRemove }: Props) => {
   const [isRestocking, setIsRestocking] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
   const [quantity, setQuantity] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -105,28 +104,6 @@ export const ProductCard = ({ product, onRestock, onEdit, onRemove }: Props) => 
 
             {error && <p className="text-xs text-danger">{error}</p>}
           </form>
-        ) : isConfirming ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-danger">¿Eliminar este producto del inventario?</p>
-
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="danger"
-                className="px-2 py-1 text-xs"
-                onClick={() => onRemove(product.id)}
-              >
-                Eliminar
-              </Button>
-
-              <Button
-                variant="secondary"
-                className="px-2 py-1 text-xs"
-                onClick={() => setIsConfirming(false)}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </div>
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
@@ -144,7 +121,7 @@ export const ProductCard = ({ product, onRestock, onEdit, onRemove }: Props) => 
             <Button
               variant="danger"
               className="px-2 py-1 text-xs"
-              onClick={() => setIsConfirming(true)}
+              onClick={() => onRemove(product.id)}
             >
               Eliminar
             </Button>
