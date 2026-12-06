@@ -1,4 +1,5 @@
 import type { Order, Product } from "@models";
+import { normalizeText } from "./search";
 
 const DEFAULT_TIME_ZONE = "America/Managua";
 
@@ -32,8 +33,93 @@ export const totalStock = (products: Product[]): number =>
 export const lowStockProducts = (products: Product[], threshold = 5): Product[] =>
   products.filter((product) => product.stock <= threshold);
 
-export const sortOrdersByNewest = (orders: Order[]): Order[] =>
-  [...orders].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+export type OrderSort = "newest" | "oldest" | "highest" | "lowest";
+
+export const sortOrders = (orders: Order[], sort: OrderSort): Order[] => {
+  const sorted = [...orders];
+
+  switch (sort) {
+    case "oldest":
+      return sorted.sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    case "highest":
+      return sorted.sort(
+        (left, right) =>
+          orderTotal(right) - orderTotal(left) || right.createdAt.localeCompare(left.createdAt),
+      );
+    case "lowest":
+      return sorted.sort(
+        (left, right) =>
+          orderTotal(left) - orderTotal(right) || right.createdAt.localeCompare(left.createdAt),
+      );
+    default:
+      return sorted.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  }
+};
+
+export const sortOrdersByNewest = (orders: Order[]): Order[] => sortOrders(orders, "newest");
+
+export const filterOrders = (orders: Order[], query: string): Order[] => {
+  const normalized = normalizeText(query.trim());
+
+  if (!normalized) return [...orders];
+
+  return orders.filter(
+    (order) =>
+      normalizeText(order.client).includes(normalized) ||
+      normalizeText(order.productName).includes(normalized),
+  );
+};
+
+export type ProductSort = "name" | "stock-asc" | "stock-desc" | "price-asc" | "price-desc";
+
+export interface ProductFilters {
+  query?: string;
+  category?: string;
+}
+
+export const productCategories = (products: Product[]): string[] =>
+  [...new Set(products.map((product) => product.category.trim()).filter(Boolean))].sort(
+    (left, right) => left.localeCompare(right),
+  );
+
+export const filterProducts = (
+  products: Product[],
+  { query = "", category = "" }: ProductFilters,
+): Product[] => {
+  const normalized = normalizeText(query.trim());
+
+  return products.filter((product) => {
+    const matchesQuery = !normalized || normalizeText(product.name).includes(normalized);
+    const matchesCategory = !category || product.category.trim() === category;
+
+    return matchesQuery && matchesCategory;
+  });
+};
+
+export const sortProducts = (products: Product[], sort: ProductSort): Product[] => {
+  const sorted = [...products];
+
+  switch (sort) {
+    case "stock-asc":
+      return sorted.sort(
+        (left, right) => left.stock - right.stock || left.name.localeCompare(right.name),
+      );
+    case "stock-desc":
+      return sorted.sort(
+        (left, right) => right.stock - left.stock || left.name.localeCompare(right.name),
+      );
+    case "price-asc":
+      return sorted.sort(
+        (left, right) => left.price - right.price || left.name.localeCompare(right.name),
+      );
+    case "price-desc":
+      return sorted.sort(
+        (left, right) => right.price - left.price || left.name.localeCompare(right.name),
+      );
+    default:
+      return sorted.sort((left, right) => left.name.localeCompare(right.name));
+  }
+};
 
 export const recentOrders = (orders: Order[], limit = 5): Order[] =>
   sortOrdersByNewest(orders).slice(0, limit);
@@ -115,4 +201,72 @@ export const monthlySummary = (
         ? null
         : ((currentMonth.revenue - previousMonth.revenue) / previousMonth.revenue) * 100,
   };
+};
+
+export interface RevenuePoint {
+  readonly key: string;
+  readonly label: string;
+  readonly revenue: number;
+  readonly count: number;
+}
+
+export const revenueByMonth = (
+  orders: Order[],
+  reference: Date,
+  months: number,
+  timeZone = DEFAULT_TIME_ZONE,
+): RevenuePoint[] => {
+  const current = yearMonthOf(reference, timeZone);
+  const count = Math.max(1, Math.floor(months));
+  const labelFormatter = new Intl.DateTimeFormat("es-NI", {
+    timeZone,
+    month: "short",
+    year: "2-digit",
+  });
+  const points: RevenuePoint[] = [];
+
+  for (let offset = count - 1; offset >= 0; offset -= 1) {
+    const target = shiftMonth(current, -offset);
+    const monthOrders = ordersInYearMonth(orders, target, timeZone);
+    const label = labelFormatter.format(new Date(Date.UTC(target.year, target.month - 1, 1, 12)));
+
+    points.push({
+      key: `${target.year}-${String(target.month).padStart(2, "0")}`,
+      label: `${label.charAt(0).toUpperCase()}${label.slice(1)}`,
+      revenue: totalRevenue(monthOrders),
+      count: monthOrders.length,
+    });
+  }
+
+  return points;
+};
+
+export interface ClientSummary {
+  readonly name: string;
+  readonly orderCount: number;
+  readonly revenue: number;
+  readonly lastOrderAt: string;
+}
+
+export const clientSummaries = (orders: Order[]): ClientSummary[] => {
+  const aggregated = new Map<
+    string,
+    { orderCount: number; revenue: number; lastOrderAt: string }
+  >();
+
+  for (const order of orders) {
+    const name = order.client.trim() || "Sin nombre";
+    const current = aggregated.get(name);
+
+    aggregated.set(name, {
+      orderCount: (current?.orderCount ?? 0) + 1,
+      revenue: (current?.revenue ?? 0) + orderTotal(order),
+      lastOrderAt:
+        current && current.lastOrderAt > order.createdAt ? current.lastOrderAt : order.createdAt,
+    });
+  }
+
+  return [...aggregated.entries()]
+    .map(([name, summary]) => ({ name, ...summary }))
+    .sort((left, right) => right.revenue - left.revenue || left.name.localeCompare(right.name));
 };

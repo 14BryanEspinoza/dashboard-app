@@ -8,6 +8,7 @@ import App from "@/App";
 vi.mock("react-chartjs-2", () => ({
   Bar: () => null,
   Doughnut: () => null,
+  Line: () => null,
 }));
 
 const emptyState = (): InventoryState => ({ products: [], orders: [] });

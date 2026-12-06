@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
 import { InventoryProvider, ThemeProvider, ToastProvider } from "@context";
 import { DataMenu } from "@components/Molecules/DataMenu";
@@ -81,6 +81,47 @@ describe("DataMenu", () => {
 
     expect(storedState().products).toHaveLength(8);
     expect(screen.getByText("Datos de ejemplo restaurados.")).toBeInTheDocument();
+  });
+
+  it("exports orders and products as CSV downloads", () => {
+    const withOrder: InventoryState = {
+      products: seededState().products,
+      orders: [
+        {
+          id: "o1",
+          client: "Ana",
+          productId: "p1",
+          productName: "Café",
+          quantity: 2,
+          unitPrice: 50,
+          createdAt: "2026-12-01T12:00:00.000Z",
+        },
+      ],
+    };
+
+    localStorage.setItem(STORAGE_KEY, encodeInventory(withOrder));
+
+    const createObjectURL = vi.fn(() => "blob:dashboard");
+    const revokeObjectURL = vi.fn();
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "Datos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exportar órdenes (CSV)" }));
+
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Órdenes exportadas en CSV.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exportar productos (CSV)" }));
+
+    expect(clickSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Productos exportados en CSV.")).toBeInTheDocument();
+
+    clickSpy.mockRestore();
   });
 
   it("focuses inside the dialog when opened", () => {

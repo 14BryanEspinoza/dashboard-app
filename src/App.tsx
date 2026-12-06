@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@components/Organisms/AppShell";
+import { ClientsSection } from "@components/Organisms/ClientsSection";
 import { DashboardSkeleton } from "@components/Organisms/DashboardSkeleton";
 import { InventorySection } from "@components/Organisms/InventorySection";
 import { OrderSection } from "@components/Organisms/OrderSection";
@@ -27,6 +28,7 @@ const AppContent = () => {
           <Route path="/" element={<DashboardSection />} />
           <Route path="/inventario" element={<InventorySection />} />
           <Route path="/ordenes" element={<OrderSection />} />
+          <Route path="/clientes" element={<ClientsSection />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

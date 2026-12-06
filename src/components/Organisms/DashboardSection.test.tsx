@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { InventoryState } from "@models";
@@ -11,6 +11,7 @@ import { formatCurrency } from "@utils";
 vi.mock("react-chartjs-2", () => ({
   Bar: () => null,
   Doughnut: () => null,
+  Line: () => null,
 }));
 
 const now = new Date();
@@ -79,6 +80,19 @@ afterEach(() => {
 });
 
 describe("DashboardSection", () => {
+  it("defaults the revenue range to three months and allows a full year", () => {
+    renderDashboard(inventory());
+
+    const select = screen.getByLabelText("Rango") as HTMLSelectElement;
+
+    expect(select.value).toBe("3");
+    expect(within(select).getByRole("option", { name: "Últimos 12 meses" })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: "12" } });
+
+    expect(select.value).toBe("12");
+  });
+
   it("renders the four KPIs from the current month", () => {
     renderDashboard(inventory());
 

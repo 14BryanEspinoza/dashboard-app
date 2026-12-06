@@ -55,6 +55,34 @@ afterEach(() => {
 });
 
 describe("InventorySection", () => {
+  it("filters by category and sorts by stock", () => {
+    const state: InventoryState = {
+      products: [
+        { id: "p1", name: "Café", category: "Bebidas", stock: 10, price: 50 },
+        { id: "p2", name: "Té", category: "Bebidas", stock: 3, price: 20 },
+        { id: "p3", name: "Arroz", category: "Granos", stock: 7, price: 30 },
+      ],
+      orders: [],
+    };
+
+    localStorage.setItem(STORAGE_KEY, encodeInventory(state));
+    renderSection();
+
+    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "Granos" } });
+
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByText("Arroz")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Categoría"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "stock-desc" } });
+
+    expect(screen.getAllByRole("article").map((card) => card.textContent)).toEqual([
+      expect.stringContaining("Café"),
+      expect.stringContaining("Arroz"),
+      expect.stringContaining("Té"),
+    ]);
+  });
+
   it("deletes a product and restores it through the undo toast", () => {
     renderSection();
 

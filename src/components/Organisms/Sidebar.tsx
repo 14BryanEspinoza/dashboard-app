@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import type { IconType } from "react-icons";
-import { FiGrid, FiPackage, FiShoppingCart } from "react-icons/fi";
+import { FiGrid, FiPackage, FiShoppingCart, FiUsers } from "react-icons/fi";
 import { NavLink } from "react-router";
 import { useSidebar } from "@context";
 import { useFocusTrap } from "@hooks/useFocusTrap";
+import { useMediaQuery } from "@hooks/useMediaQuery";
 import { ThemeToggle } from "@components/Atoms";
 
 interface NavItem {
@@ -17,6 +18,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Panel de Control", icon: FiGrid, end: true },
   { to: "/inventario", label: "Inventario", icon: FiPackage },
   { to: "/ordenes", label: "Órdenes", icon: FiShoppingCart },
+  { to: "/clientes", label: "Clientes", icon: FiUsers },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -27,6 +29,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export const Sidebar = () => {
   const { isOpen, close } = useSidebar();
   const asideRef = useRef<HTMLElement>(null);
+  const isDesktop = useMediaQuery("(min-width: 64rem)", true);
 
   useFocusTrap({ active: isOpen, containerRef: asideRef, onClose: close });
 
@@ -36,6 +39,7 @@ export const Sidebar = () => {
       id="sidebar"
       role="navigation"
       aria-label="Navegación principal"
+      inert={!isOpen && !isDesktop}
       className={`fixed inset-y-0 left-0 z-30 flex w-[300px] flex-col justify-between border-r border-border bg-sidebar px-6 py-8 transition-transform duration-500 ease-out lg:translate-x-0 ${
         isOpen ? "translate-x-0 shadow-lg" : "-translate-x-full"
       }`}
