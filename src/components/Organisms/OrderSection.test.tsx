@@ -95,6 +95,83 @@ describe("OrderSection", () => {
     expect(cards[1]).toHaveTextContent("Ana");
   });
 
+  it("filters orders by client or product", () => {
+    seed({
+      products: [product],
+      orders: [
+        {
+          id: "o1",
+          client: "Ana",
+          productId: "p1",
+          productName: "Café",
+          quantity: 1,
+          unitPrice: 50,
+          createdAt: "2026-11-01T12:00:00.000Z",
+        },
+        {
+          id: "o2",
+          client: "Luis",
+          productId: "p1",
+          productName: "Té verde",
+          quantity: 1,
+          unitPrice: 50,
+          createdAt: "2026-12-01T12:00:00.000Z",
+        },
+      ],
+    });
+
+    renderSection();
+
+    fireEvent.change(screen.getByLabelText("Buscar por cliente o producto"), {
+      target: { value: "luis" },
+    });
+
+    expect(orderCards()).toHaveLength(1);
+    expect(orderCards()[0]).toHaveTextContent("Luis");
+
+    fireEvent.change(screen.getByLabelText("Buscar por cliente o producto"), {
+      target: { value: "inexistente" },
+    });
+
+    expect(screen.getByText("Ninguna orden coincide con la búsqueda.")).toBeInTheDocument();
+  });
+
+  it("sorts orders by total", () => {
+    seed({
+      products: [product],
+      orders: [
+        {
+          id: "o1",
+          client: "Chico",
+          productId: "p1",
+          productName: "Café",
+          quantity: 1,
+          unitPrice: 10,
+          createdAt: "2026-11-01T12:00:00.000Z",
+        },
+        {
+          id: "o2",
+          client: "Grande",
+          productId: "p1",
+          productName: "Café",
+          quantity: 3,
+          unitPrice: 50,
+          createdAt: "2026-12-01T12:00:00.000Z",
+        },
+      ],
+    });
+
+    renderSection();
+
+    fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "lowest" } });
+
+    expect(orderCards()[0]).toHaveTextContent("Chico");
+
+    fireEvent.change(screen.getByLabelText("Ordenar por"), { target: { value: "highest" } });
+
+    expect(orderCards()[0]).toHaveTextContent("Grande");
+  });
+
   it("deletes immediately and restores the order and stock through undo", () => {
     seed({
       products: [product],

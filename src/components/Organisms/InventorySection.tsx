@@ -1,9 +1,20 @@
 import { useState } from "react";
 import type { Product, ProductId } from "@models";
-import { normalizeText } from "@utils";
+import { filterProducts, productCategories, sortProducts, type ProductSort } from "@utils";
 import { useInventoryContext, useToast } from "@context";
-import { Button, FloatingInput } from "@components/Atoms";
+import { FloatingInput, Select } from "@components/Atoms";
 import { ProductCard, ProductForm, ScreenHeader } from "@components/Molecules";
+
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: "name", label: "Nombre (A-Z)" },
+  { value: "stock-asc", label: "Menor stock" },
+  { value: "stock-desc", label: "Mayor stock" },
+  { value: "price-asc", label: "Menor precio" },
+  { value: "price-desc", label: "Mayor precio" },
+];
+
+const isProductSort = (value: string): value is ProductSort =>
+  SORT_OPTIONS.some((option) => option.value === value);
 
 interface ProductFormValues {
   name: string;
@@ -22,18 +33,23 @@ const togglerClass =
 
 const productsGrid = "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6";
 
+const toolbar = "flex flex-wrap items-end gap-4";
+
 export const InventorySection = () => {
   const { inventory, addProduct, restockProduct, updateProduct, removeProduct, undoLastDelete } =
     useInventoryContext();
   const { showToast } = useToast();
   const [filter, setFilter] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<ProductSort>("name");
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
-  const normalizedFilter = normalizeText(filter.trim());
-  const visibleProducts = normalizedFilter
-    ? inventory.products.filter((product) => normalizeText(product.name).includes(normalizedFilter))
-    : inventory.products;
+  const categories = productCategories(inventory.products);
+  const visibleProducts = sortProducts(
+    filterProducts(inventory.products, { query: filter, category }),
+    sort,
+  );
 
   const openAddForm = () => {
     setEditingProduct(null);
@@ -129,11 +145,11 @@ export const InventorySection = () => {
         )}
       </div>
 
-      <form className="mb-8 flex items-center gap-4" onSubmit={(event) => event.preventDefault()}>
+      <div className={`${toolbar} mb-8`}>
         <div className="max-w-[400px] flex-1">
           <FloatingInput
             id="product-filter"
-            label="Buscar"
+            label="Buscar por nombre"
             type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -141,10 +157,37 @@ export const InventorySection = () => {
           />
         </div>
 
-        <Button type="submit" className="px-6 py-3">
-          Buscar
-        </Button>
-      </form>
+        <Select
+          id="product-category"
+          label="Categoría"
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+        >
+          <option value="">Todas</option>
+          {categories.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          id="product-sort"
+          label="Ordenar por"
+          value={sort}
+          onChange={(event) => {
+            const next = event.target.value;
+
+            if (isProductSort(next)) setSort(next);
+          }}
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
 
       {visibleProducts.length === 0 ? (
         <p className="w-full py-10 text-center text-sm text-text-muted">
