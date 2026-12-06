@@ -28,6 +28,9 @@ export const ProductsStockChart = ({ products }: Props) => {
   const lowestStock = lowestStockProducts(products);
   const tickColor = theme === "dark" ? "#94a3b8" : "#64748b";
   const gridColor = theme === "dark" ? "#334155" : "#e2e8f0";
+  const chartLabel = `Stock actual por producto: ${lowestStock
+    .map((product) => `${product.name}, ${product.stock} unidades`)
+    .join("; ")}.`;
 
   const chartOptions: ChartOptions<"bar"> = {
     responsive: true,
@@ -57,7 +60,7 @@ export const ProductsStockChart = ({ products }: Props) => {
       {lowestStock.length === 0 ? (
         <p className="text-sm text-text-muted">Sin datos para mostrar.</p>
       ) : (
-        <div className="h-[250px] xl:h-[300px]">
+        <div className="h-62.5 xl:h-75" role="img" aria-label={chartLabel}>
           <Bar data={chartData(lowestStock)} options={chartOptions} />
         </div>
       )}

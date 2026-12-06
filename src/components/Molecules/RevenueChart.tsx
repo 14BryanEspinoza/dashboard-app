@@ -12,6 +12,9 @@ export const RevenueChart = ({ points }: Props) => {
   const { theme } = useTheme();
   const tickColor = theme === "dark" ? "#94a3b8" : "#64748b";
   const gridColor = theme === "dark" ? "#334155" : "#e2e8f0";
+  const chartLabel = `Ingresos mensuales: ${points
+    .map((point) => `${point.label}, ${formatCurrency(point.revenue)}`)
+    .join("; ")}.`;
 
   const chartData: ChartData<"line"> = {
     labels: points.map((point) => point.label),
@@ -60,7 +63,7 @@ export const RevenueChart = ({ points }: Props) => {
   }
 
   return (
-    <div className="h-[250px] md:h-[300px]">
+    <div className="h-[250px] md:h-[300px]" role="img" aria-label={chartLabel}>
       <Line data={chartData} options={chartOptions} />
     </div>
   );
