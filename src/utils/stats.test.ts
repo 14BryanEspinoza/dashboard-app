@@ -2,14 +2,21 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Order, Product } from "@models";
 import {
   categoryCounts,
+  clientSummaries,
+  filterOrders,
+  filterProducts,
   inventoryValue,
   lowestStockProducts,
   lowStockProducts,
   monthlySummary,
   orderTotal,
   ordersInMonth,
+  productCategories,
   recentOrders,
+  revenueByMonth,
+  sortOrders,
   sortOrdersByNewest,
+  sortProducts,
   totalRevenue,
   totalStock,
 } from "@utils/stats";
@@ -228,5 +235,130 @@ describe("monthlySummary", () => {
 
     expect(summary.currentMonth).toEqual({ count: 0, revenue: 0 });
     expect(summary.previousMonth).toEqual({ count: 1, revenue: 100 });
+  });
+});
+
+describe("order filters and sorts", () => {
+  const orders = [
+    makeOrder({ id: "o1", createdAt: "2026-12-01T12:00:00.000Z", quantity: 1, unitPrice: 100 }),
+    makeOrder({ id: "o2", createdAt: "2026-11-01T12:00:00.000Z", quantity: 2, unitPrice: 50 }),
+    makeOrder({ id: "o3", createdAt: "2026-12-10T12:00:00.000Z", quantity: 3, unitPrice: 10 }),
+  ];
+
+  it("filters by client or product without accents or case", () => {
+    expect(filterOrders(orders, "CAFÉ").map((order) => order.id)).toEqual(["o1", "o2", "o3"]);
+    expect(filterOrders(orders, "ana").map((order) => order.id)).toEqual(["o1", "o2", "o3"]);
+    expect(filterOrders(orders, "jugo")).toEqual([]);
+    expect(filterOrders(orders, "  ")).toHaveLength(3);
+  });
+
+  it("sorts by date and by total without mutating the input", () => {
+    expect(sortOrders(orders, "newest").map((order) => order.id)).toEqual(["o3", "o1", "o2"]);
+    expect(sortOrders(orders, "oldest").map((order) => order.id)).toEqual(["o2", "o1", "o3"]);
+    expect(sortOrders(orders, "highest").map((order) => order.id)).toEqual(["o1", "o2", "o3"]);
+    expect(sortOrders(orders, "lowest").map((order) => order.id)).toEqual(["o3", "o1", "o2"]);
+    expect(orders.map((order) => order.id)).toEqual(["o1", "o2", "o3"]);
+  });
+});
+
+describe("product filters and sorts", () => {
+  const products = [
+    makeProduct({ id: "p1", name: "Café", category: "Bebidas", stock: 10, price: 50 }),
+    makeProduct({ id: "p2", name: "Té", category: "Bebidas", stock: 3, price: 20 }),
+    makeProduct({ id: "p3", name: "Arroz", category: "Granos", stock: 7, price: 30 }),
+  ];
+
+  it("lists trimmed categories once, sorted", () => {
+    const withBlank = [...products, makeProduct({ id: "p4", category: "  " })];
+
+    expect(productCategories(withBlank)).toEqual(["Bebidas", "Granos"]);
+  });
+
+  it("combines the name query with the category", () => {
+    expect(filterProducts(products, { query: "te" }).map((product) => product.id)).toEqual(["p2"]);
+    expect(filterProducts(products, { category: "Bebidas" }).map((product) => product.id)).toEqual([
+      "p1",
+      "p2",
+    ]);
+    expect(
+      filterProducts(products, { query: "cafe", category: "Granos" }).map((product) => product.id),
+    ).toEqual([]);
+  });
+
+  it("sorts by name, stock and price without mutating the input", () => {
+    expect(sortProducts(products, "name").map((product) => product.id)).toEqual(["p3", "p1", "p2"]);
+    expect(sortProducts(products, "stock-asc").map((product) => product.id)).toEqual([
+      "p2",
+      "p3",
+      "p1",
+    ]);
+    expect(sortProducts(products, "stock-desc").map((product) => product.id)).toEqual([
+      "p1",
+      "p3",
+      "p2",
+    ]);
+    expect(sortProducts(products, "price-asc").map((product) => product.id)).toEqual([
+      "p2",
+      "p3",
+      "p1",
+    ]);
+    expect(sortProducts(products, "price-desc").map((product) => product.id)).toEqual([
+      "p1",
+      "p3",
+      "p2",
+    ]);
+    expect(products.map((product) => product.id)).toEqual(["p1", "p2", "p3"]);
+  });
+});
+
+describe("revenueByMonth", () => {
+  it("returns the requested months oldest first, using Managua months", () => {
+    const orders = [
+      makeOrder({ id: "oct", createdAt: "2026-10-10T12:00:00.000Z", unitPrice: 100 }),
+      makeOrder({ id: "nov", createdAt: "2026-11-10T12:00:00.000Z", unitPrice: 200 }),
+      makeOrder({ id: "dec", createdAt: "2026-12-10T12:00:00.000Z", unitPrice: 300 }),
+      makeOrder({ id: "late-nov", createdAt: "2026-12-01T05:00:00.000Z", unitPrice: 400 }),
+    ];
+
+    const points = revenueByMonth(orders, new Date("2026-12-15T12:00:00.000Z"), 3);
+
+    expect(points.map((point) => point.key)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(points.map((point) => point.label)).toEqual(["Oct 26", "Nov 26", "Dic 26"]);
+    expect(points.map((point) => point.revenue)).toEqual([100, 600, 300]);
+    expect(points.map((point) => point.count)).toEqual([1, 2, 1]);
+  });
+
+  it("supports a full year and clamps invalid ranges", () => {
+    const reference = new Date("2026-12-15T12:00:00.000Z");
+
+    expect(revenueByMonth([], reference, 12)).toHaveLength(12);
+    expect(revenueByMonth([], reference, 0)).toHaveLength(1);
+    expect(revenueByMonth([], reference, 12)[0].key).toBe("2026-01");
+  });
+});
+
+describe("clientSummaries", () => {
+  it("aggregates count, revenue and last order per trimmed client", () => {
+    const orders = [
+      makeOrder({ id: "a1", client: "Ana", createdAt: "2026-12-10T12:00:00.000Z", unitPrice: 100 }),
+      makeOrder({ id: "a2", client: "Ana", createdAt: "2026-12-12T12:00:00.000Z", unitPrice: 50 }),
+      makeOrder({
+        id: "l1",
+        client: "Luis",
+        createdAt: "2026-11-01T12:00:00.000Z",
+        unitPrice: 200,
+      }),
+      makeOrder({ id: "x1", client: "   ", createdAt: "2026-11-02T12:00:00.000Z", unitPrice: 10 }),
+    ];
+
+    expect(clientSummaries(orders)).toEqual([
+      { name: "Luis", orderCount: 1, revenue: 200, lastOrderAt: "2026-11-01T12:00:00.000Z" },
+      { name: "Ana", orderCount: 2, revenue: 150, lastOrderAt: "2026-12-12T12:00:00.000Z" },
+      { name: "Sin nombre", orderCount: 1, revenue: 10, lastOrderAt: "2026-11-02T12:00:00.000Z" },
+    ]);
+  });
+
+  it("returns an empty list without orders", () => {
+    expect(clientSummaries([])).toEqual([]);
   });
 });
