@@ -1,8 +1,19 @@
 import { useState } from "react";
 import type { OrderId } from "@models";
-import { sortOrdersByNewest } from "@utils";
+import { filterOrders, sortOrders, type OrderSort } from "@utils";
 import { useInventoryContext, useToast } from "@context";
+import { FloatingInput, Select } from "@components/Atoms";
 import { OrderCard, OrderForm, ScreenHeader } from "@components/Molecules";
+
+const SORT_OPTIONS: { value: OrderSort; label: string }[] = [
+  { value: "newest", label: "Más recientes" },
+  { value: "oldest", label: "Más antiguas" },
+  { value: "highest", label: "Mayor total" },
+  { value: "lowest", label: "Menor total" },
+];
+
+const isOrderSort = (value: string): value is OrderSort =>
+  SORT_OPTIONS.some((option) => option.value === value);
 
 const panelBase =
   "mb-8 rounded-lg border border-glass-border bg-glass p-6 shadow-md backdrop-blur-md";
@@ -14,12 +25,16 @@ const togglerClass =
 
 const ordersGrid = "grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-6";
 
+const toolbar = "flex flex-wrap items-end gap-4";
+
 export const OrderSection = () => {
   const { inventory, addOrder, removeOrder, undoLastDelete } = useInventoryContext();
   const { showToast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<OrderSort>("newest");
 
-  const orders = sortOrdersByNewest(inventory.orders);
+  const orders = sortOrders(filterOrders(inventory.orders, query), sort);
 
   const handleRemove = (orderId: OrderId) => {
     if (!removeOrder(orderId)) return;
@@ -65,9 +80,41 @@ export const OrderSection = () => {
         )}
       </div>
 
+      <div className={`${toolbar} mb-8`}>
+        <div className="max-w-[400px] flex-1">
+          <FloatingInput
+            id="order-filter"
+            label="Buscar por cliente o producto"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            autoComplete="off"
+          />
+        </div>
+
+        <Select
+          id="order-sort"
+          label="Ordenar por"
+          value={sort}
+          onChange={(event) => {
+            const next = event.target.value;
+
+            if (isOrderSort(next)) setSort(next);
+          }}
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
       {orders.length === 0 ? (
         <p className="w-full py-10 text-center text-sm text-text-muted">
-          No hay órdenes registradas.
+          {inventory.orders.length === 0
+            ? "No hay órdenes registradas."
+            : "Ninguna orden coincide con la búsqueda."}
         </p>
       ) : (
         <div className={ordersGrid}>
