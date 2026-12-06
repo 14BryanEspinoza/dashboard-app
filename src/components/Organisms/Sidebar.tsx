@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { IconType } from "react-icons";
-import { FiGrid, FiPackage, FiShoppingCart } from "react-icons/fi";
+import { FiGrid, FiPackage, FiShoppingCart, FiUsers } from "react-icons/fi";
 import { NavLink } from "react-router";
 import { useSidebar } from "@context";
 import { useFocusTrap } from "@hooks/useFocusTrap";
@@ -17,6 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Panel de Control", icon: FiGrid, end: true },
   { to: "/inventario", label: "Inventario", icon: FiPackage },
   { to: "/ordenes", label: "Órdenes", icon: FiShoppingCart },
+  { to: "/clientes", label: "Clientes", icon: FiUsers },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
