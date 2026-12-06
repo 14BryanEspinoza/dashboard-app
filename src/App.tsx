@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AppShell } from "@components/Organisms/AppShell";
 import { ClientsSection } from "@components/Organisms/ClientsSection";
 import { DashboardSkeleton } from "@components/Organisms/DashboardSkeleton";
+import { ErrorBoundary } from "@components/Organisms/ErrorBoundary";
 import { InventorySection } from "@components/Organisms/InventorySection";
 import { OrderSection } from "@components/Organisms/OrderSection";
 import { WelcomeScreen } from "@components/Organisms/WelcomeScreen";
@@ -41,7 +42,9 @@ function App() {
     <ThemeProvider>
       <ToastProvider>
         <InventoryProvider>
-          <AppContent />
+          <ErrorBoundary>
+            <AppContent />
+          </ErrorBoundary>
         </InventoryProvider>
       </ToastProvider>
     </ThemeProvider>

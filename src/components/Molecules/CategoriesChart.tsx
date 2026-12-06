@@ -35,6 +35,9 @@ export const CategoriesChart = ({ products }: Props) => {
   const { theme } = useTheme();
   const categories = categoryCounts(products);
   const tickColor = theme === "dark" ? "#94a3b8" : "#64748b";
+  const chartLabel = `Productos por categoría: ${categories
+    .map((entry) => `${entry.category}, ${entry.count}`)
+    .join("; ")}.`;
 
   const chartOptions: ChartOptions<"doughnut"> = {
     responsive: true,
@@ -55,7 +58,7 @@ export const CategoriesChart = ({ products }: Props) => {
       {categories.length === 0 ? (
         <p className="text-sm text-text-muted">Sin datos para mostrar.</p>
       ) : (
-        <div className="h-[250px] xl:h-[300px]">
+        <div className="h-62.5 xl:h-75" role="img" aria-label={chartLabel}>
           <Doughnut data={chartData(categories)} options={chartOptions} />
         </div>
       )}
