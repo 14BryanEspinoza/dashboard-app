@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { FiDatabase, FiDownload, FiUpload } from "react-icons/fi";
 import { useInventoryContext, useToast } from "@context";
 import { useFocusTrap } from "@hooks/useFocusTrap";
+import { downloadTextFile, ordersToCsv, productsToCsv } from "@utils";
 import { Button } from "@components/Atoms";
 
 const backdropClass = "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6";
@@ -11,7 +12,7 @@ const dialogClass = "w-full max-w-md rounded-2xl border border-border bg-surface
 const actionRow = "flex flex-col gap-2";
 
 export const DataMenu = () => {
-  const { exportJson, importJson, resetDemo, clearAll } = useInventoryContext();
+  const { inventory, exportJson, importJson, resetDemo, clearAll } = useInventoryContext();
   const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
@@ -31,15 +32,30 @@ export const DataMenu = () => {
   useFocusTrap({ active: isOpen, containerRef: dialogRef, onClose: closeMenu });
 
   const handleExport = () => {
-    const blob = new Blob([exportJson()], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = "dashboard-app-backup.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadTextFile("dashboard-app-backup.json", exportJson(), "application/json");
     showToast({ kind: "success", message: "Copia exportada correctamente." });
+  };
+
+  const handleExportOrders = () => {
+    downloadTextFile("dashboard-app-ordenes.csv", ordersToCsv(inventory.orders), "text/csv");
+
+    if (inventory.orders.length === 0) {
+      showToast({ kind: "info", message: "No hay órdenes para exportar." });
+      return;
+    }
+
+    showToast({ kind: "success", message: "Órdenes exportadas en CSV." });
+  };
+
+  const handleExportProducts = () => {
+    downloadTextFile("dashboard-app-productos.csv", productsToCsv(inventory.products), "text/csv");
+
+    if (inventory.products.length === 0) {
+      showToast({ kind: "info", message: "No hay productos para exportar." });
+      return;
+    }
+
+    showToast({ kind: "success", message: "Productos exportados en CSV." });
   };
 
   const handleImportClick = () => {
@@ -112,6 +128,16 @@ export const DataMenu = () => {
               <Button variant="secondary" onClick={handleExport}>
                 <FiDownload aria-hidden="true" className="h-4 w-4" />
                 Exportar JSON
+              </Button>
+
+              <Button variant="secondary" onClick={handleExportOrders}>
+                <FiDownload aria-hidden="true" className="h-4 w-4" />
+                Exportar órdenes (CSV)
+              </Button>
+
+              <Button variant="secondary" onClick={handleExportProducts}>
+                <FiDownload aria-hidden="true" className="h-4 w-4" />
+                Exportar productos (CSV)
               </Button>
 
               <Button variant="secondary" onClick={handleImportClick}>
