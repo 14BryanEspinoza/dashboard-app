@@ -71,7 +71,6 @@ src/
 └── style.css           # Tokens de Tailwind CSS v4, fuentes y micro-animaciones
 public/
 ├── icon.png
-├── favicon.svg
 ├── og-image.png        # Imagen Open Graph / Twitter Card
 └── fonts/              # JetBrains Mono self-hosteada (OFL)
 ```
