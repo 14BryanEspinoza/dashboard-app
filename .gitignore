@@ -15,6 +15,9 @@ dist-ssr
 # Local task tracking
 odd/
 
+# Vite+ generated agent guide
+AGENTS.md
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
