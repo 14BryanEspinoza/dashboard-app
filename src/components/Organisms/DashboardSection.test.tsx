@@ -122,6 +122,9 @@ describe("DashboardSection", () => {
 
     expect(screen.getByText("Productos con menor stock")).toBeInTheDocument();
     expect(screen.getByText("Productos por categoría")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Stock actual por producto/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Productos por categoría/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Ingresos mensuales/ })).toBeInTheDocument();
   });
 
   it("shows empty states instead of empty charts and activity", () => {
